@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), var(--font-deva), ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #eff8f1;
+  --color-brand-100: #d8eedd;
+  --color-brand-200: #b2dcbc;
+  --color-brand-500: #2f8f4e;
+  --color-brand-600: #23753e;
+  --color-brand-700: #1c5e33;
+  --color-brand-800: #17492a;
+  --color-brand-900: #0f3320;
+  --color-earth-50: #faf7f1;
+  --color-earth-100: #f2ebdd;
+  --color-earth-200: #e5d7bb;
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    line-height: 1.6;
+    @apply bg-earth-50 text-stone-900 antialiased;
+  }
+  /* Tailwind v4 resets the pointer cursor; every clickable gets it back. */
+  button:not(:disabled),
+  [role="button"],
+  a[href],
+  summary,
+  select:not(:disabled),
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="file"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}
+
+/* The login page is a full-screen split with its own small footer: hide the app header and footer there. */
+body:has(main[data-login]) > header,
+body:has(main[data-login]) > footer {
+  display: none;
+}

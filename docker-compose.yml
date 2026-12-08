@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kya
+      POSTGRES_PASSWORD: kya
+      POSTGRES_DB: kya
+    ports:
+      - "${KYA_DB_PORT:-5432}:5432"
+    volumes:
+      - kya-db:/var/lib/postgresql/data
+volumes:
+  kya-db:

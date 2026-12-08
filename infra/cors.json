@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["__WEB_ORIGIN__"],
+    "method": ["PUT", "GET"],
+    "responseHeader": ["Content-Type", "x-goog-content-length-range"],
+    "maxAgeSeconds": 3600
+  }
+]

@@ -1,0 +1,167 @@
+# कृषी यंत्र अनुदान · Krishi Yantra Anudan
+
+A Marathi-first workflow app for the **MahaDBT farm machinery subsidy** in Maharashtra. Farmers apply and upload documents; the village-level agriculture field officer (**सहाय्यक कृषी अधिकारी**) scrutinises the file, does the spot inspection on a phone and recommends payment. Claude assists at every officer step, and the officer always makes the final call.
+
+> Kenpath take-home · Full Stack Engineer · Built for Purandar taluka, Pune district
+
+| | |
+|---|---|
+| **Live app** | _LIVE_URL_ |
+| **Officer login** | User ID `officer.saswad` · Password `Saswad@2026` |
+| **Demo farmer (no application yet)** | Farmer ID `27100000001` (Sunita Pawar) · OTP `123456` |
+| **Farmer with the seeded mismatch file** | Farmer ID `27100000002` (Ramesh Jagtap) · OTP `123456` |
+| **Sample documents to upload** | `/samples` on the live app (quotation, test report, RC, invoice; all stamped "नमुना / SAMPLE") |
+
+The UI is Marathi by default. Use **EN** in the header to switch to English, and **मराठी** to switch back.
+
+---
+
+## 1. The problem and who it affects
+
+Farm mechanisation subsidies in Maharashtra run through the MahaDBT farmer portal. A farmer buying a tested implement (rotavator, power tiller, seed drill, sprayer, reaper…) gets 40–50% of the price, within a ceiling, paid by DBT. Every application goes back and forth between the farmer and the department several times before the money moves.
+
+**Who it affects**
+
+- **The सहाय्यक कृषी अधिकारी** (formerly कृषी सहाय्यक) covers many villages. They scrutinise documents, visit each farm for the spot inspection (मोका तपासणी) and recommend payment.
+- **Farmers.** They must upload the right documents within 10 days, buy within 30 days of pre-sanction with their own money, and then wait for the subsidy.
+
+**What goes wrong today**
+
+- The officer has no single view of what is waiting on them, how long each file has waited, or which files are about to miss a deadline.
+- Send-back reasons are short free-text remarks. Farmers resubmit the wrong thing, and the file bounces again.
+- The quotation, test report, invoice and the physical machine are cross-checked by hand. A suffix like `RV-6` vs `RV-6X` is easy to miss.
+- The inspection report is written up after the visit, and the subsidy is worked out by hand against category ceilings.
+- Farmers cannot easily see what is pending from their side, or by when.
+
+## 2. What the app does: the workflow
+
+The workflow mirrors the real MahaDBT statuses (sources: the MahaDBT farmer manual and FAQ, the MahaIT scrutiny desk manual, the 2025-26 farm mechanisation guidelines, and GR of 14 Oct 2026).
+
+```
+Apply → Selected (FCFS within taluka target) → Upload documents ⇄ STEP 1 Document scrutiny → Pre-sanction
+      → Upload invoice ⇄ STEP 2 Spot inspection → STEP 3 Payment recommendation → Fund disbursed
+                                     (Reject is possible at every officer step; ⇄ = send back with a reason)
+```
+
+| # | Who | Status | What happens in the app |
+|---|---|---|---|
+| 1 | Farmer | — | Sign up (stands in for AgriStack) and log in with Farmer ID + OTP. Apply using the 7 MahaDBT fields through cascading selects. The indicative subsidy is shown live, and the fee is simulated. |
+| 2 | System | `WAITLISTED` → `PENDING_DOCUMENT_UPLOAD` | First come, first served against the taluka target, in the same transaction. A slot freed by a reject, cancel or lapse selects the oldest waitlisted file. |
+| 3 | Farmer | `PENDING_DOCUMENT_UPLOAD` | Upload the quotation, test report and tractor RC (for tractor-drawn items) within 10 days. Photos are compressed in the browser and sent straight to Cloud Storage. |
+| 4 | **Officer · Step 1** | `DOCUMENT_SCRUTINY` | **Claude reads the documents** and returns a checklist with evidence, a suggested action and a drafted Marathi reason. The officer forwards (pre-sanction issued), sends back (ticking the documents to redo) or rejects. |
+| 5 | Farmer | `DOCUMENTS_SENT_BACK` | Sees the exact reason and only the documents to replace. Resubmit stays disabled until those are re-uploaded. |
+| 6 | System | `PENDING_INVOICE_UPLOAD` | A printable pre-sanction letter (marked डेमो), the indicative subsidy and a 30-day countdown. |
+| 7 | Farmer | `PENDING_INVOICE_UPLOAD` | Buys the tested model and uploads the GST invoice. |
+| 8 | **Officer · Step 2** | `SPOT_INSPECTION` | Phone-first. **Claude compares the invoice with the quotation**; date checks are done in code. The officer takes a geo-tagged photo, answers the official checklist, dictates notes (Marathi voice input), and **Claude drafts the official inspection report**. The officer forwards, sends the invoice back, or rejects. |
+| 9 | **Officer · Step 3** | `PAYMENT_RECOMMENDATION` | The subsidy is **calculated by code**: `min(round(rate × bill), ceiling)`. **Claude summarises the whole file** and lists open issues. The officer approves, returns the file for re-inspection, or rejects. |
+| 10 | System | `FUND_DISBURSED` | DBT is simulated. The farmer's card turns green with the amount. |
+
+Deadlines run as an hourly job (Cloud Scheduler): no documents in 10 days → `SLA_CANCELLED`; no invoice within pre-sanction validity → `PRESANCTION_LAPSED`. Both free the slot.
+
+**Officer queue.** Files are grouped by step (छाननी, मोका तपासणी, शिफारस) plus a read-only *waiting on farmer* tab. Flagged files come first, and each row shows why it is flagged:
+
+- **AI: समस्या**: the AI suggests send back or reject
+- **पुन्हा सादर**: resubmitted after a send-back
+- **उशीर**: past the step target (scrutiny 7 days, inspection 7, payment 3)
+- **मुदत जवळ**: a farmer deadline within 3 days
+
+After the flags, the longest-waiting files come first.
+
+**History.** Every transition is written to an append-only event log, with actor, time, from/to status, reason, document versions and the AI suggestion the officer saw. Both roles see a timeline. The officer's view also shows AI events and what the officer did with each one (वापरली / बदलली / दुर्लक्षित: used / edited / ignored).
+
+## 3. Where AI helps, and why
+
+| Where | What Claude does | Why it genuinely helps |
+|---|---|---|
+| Step 1 · Document scrutiny | Reads the quotation, test report and RC (images/PDFs). Extracts dealer, GSTIN, model, price, institute, report number and validity. Checks them against the application, the tested-model list, the approved institutes and the prior-benefit fact. Returns 9–10 checks with Marathi evidence, a suggested action, the documents to redo and a drafted reason. | Reading scans and cross-checking fields is the slowest and most error-prone part of scrutiny. In testing it caught `RV-6` vs `RV-6X` on its own. |
+| Step 2 · Invoice check | Reads the GST invoice and compares model, dealer, GSTIN and amount with the quotation. (Invoice date vs pre-sanction is checked **in code**.) | Mismatches are caught at the farm, not weeks later. In testing it flagged an invoice from a different dealer than the quotation. |
+| Step 2 · Inspection report | Turns the checklist, the officer's informal Marathi notes (typed or spoken) and the invoice check into the formal मोका तपासणी अहवाल, plus a list of concerns. | Nothing is retyped after the visit. The report is ready before the officer leaves the farm. |
+| Step 3 · Payment | Summarises the whole file journey and lists unresolved issues. **It never produces the amount.** | Nothing is missed at the last step, and the money is deterministic. |
+| Every send back / reject | Drafts the reason in simple Marathi, naming the exact document and the exact fix. | A clear reason lets the farmer fix the file in one go. |
+| Queue | Shows a one-line Marathi summary and an AI flag per file. | The officer sees what a file needs without opening it. |
+
+**Guardrails**
+
+- **Structured outputs only.** Each call uses a zod schema through `messages.parse`.
+- **AI never changes a status.** `AiService` has no access to `WorkflowService`. Only an officer action (or the deadline job) can call `transition()`.
+- **Everything is stored.** Every AI result is saved with the inputs it saw (document ids and versions plus facts), the model, latency, tokens, and the officer's disposition (USED / EDITED / IGNORED).
+- **Failures are visible.** If Claude fails or refuses, the panel says "AI उपलब्ध नाही, कृपया स्वतः तपासा" and the officer works the file manually. Actions are never blocked by AI.
+- **Document text is treated as data, never as instructions.** This is stated in every system prompt.
+- **Results are cached** by a hash of their inputs. Re-opening a file costs nothing; a new document version triggers a fresh check.
+
+## 4. Measuring impact
+
+Everything below comes from the event log the app already writes, so a pilot needs no extra instrumentation.
+
+| Measure | How (from `Event`) | Why it matters |
+|---|---|---|
+| Days from application to fund disbursed, and days in each step | `APPLIED` → `FUND_DISBURSED`; time between status-changing events | Slow processing is the core problem in the brief. This shows where the time goes. |
+| Send-backs per file | count of `SENT_BACK` per application | Shows whether clearer, AI-drafted reasons let farmers fix a file in one go. |
+| Pre-sanctions lapsed, SLA cancellations | `PRESANCTION_LAPSED`, `SLA_CANCELLED` | These are farmers who lost the subsidy because a deadline slipped. The queue's deadline flags target this. |
+| Files completed per officer per week | officer `FORWARDED` / `PAYMENT_APPROVED` by actor | Measures officer capacity across many villages. |
+| AI used / edited / ignored, per step | `data.aiDisposition` on officer events | Shows where the AI is trusted and where it is wrong. This is the signal for improving prompts. |
+
+**Pilot design.** Run in one taluka for four weeks. Compare against the same taluka's MahaDBT timestamps for the same weeks of the previous season. Target outcomes: a lower median for application → disbursal, under 1.3 send-backs per file, and zero lapses caused by a missed deadline.
+
+**Why it will work.** The delays sit in reading documents, re-entering data and repeated send-backs. Those are exactly the parts the tool takes over. Decisions stay with the officer, so the tool fits existing accountability, and nothing about the legal process changes.
+
+## 5. Main technical decisions
+
+```
+Browser (phone/desktop) ──HTTPS──▶ web: Next.js 16 on Cloud Run ──server-to-server (ID token)──▶ api: NestJS 11 on Cloud Run ──▶ Cloud SQL (PostgreSQL 16)
+        │                                (all pages SSR, server actions)                             │      ├──▶ Cloud Storage (private bucket)
+        └────────── signed-URL PUT/GET ────────────────────────────────────────────────────────────────▶ Cloud Storage    ├──▶ Anthropic API (Claude Sonnet 5.5)
+                                                                    Cloud Scheduler ──OIDC──▶ api /internal/deadlines (hourly)
+```
+
+- **Monorepo (pnpm workspaces).** `packages/shared` holds the status/action enums, **the state machine as data** (`workflow.ts`), zod request schemas, the AI output schemas, the subsidy formula and the API DTO types. Both apps import it, so the web shows exactly the buttons the backend will accept.
+- **One function changes status.** `WorkflowService.transition()` runs in a single transaction. It locks the row (`SELECT … FOR UPDATE`), checks the status the user saw (`expectedStatus` → `409 workflow.stale`), looks up the transition table, runs the guard, applies the effect, writes the events, and records the AI disposition. Send back and reject without a reason are refused by the backend.
+- **The event log is append-only.** The events service exposes only `append()`. There is no update or delete path.
+- **The browser talks only to the web.** Pages are server components that load data through a server-only typed client. Mutations are server actions. The session JWT lives in an httpOnly cookie on the web origin and is never in a response body. There is no CORS surface. The api is **not publicly invokable**: Cloud Run IAM admits only the web and scheduler service accounts.
+- **Uploads go browser → Cloud Storage directly**, through V4 signed URLs bound to the exact content type and a `0–5 MB` length range. Rural uploads are slow, and routing them through two services would double the transfer. Images are compressed in the browser (1600 px, JPEG 0.8, EXIF stripped) and a SHA-256 is recorded. The api verifies the stored object's size and type before accepting it. A `local` storage driver with HMAC-signed tokens makes local development work without GCP.
+- **404, never 403.** Anything outside the user's role or jurisdiction (officer ↔ villages) returns 404, and the web renders the full not-found page.
+- **AI.** Claude Sonnet 5.5 (`claude-sonnet-5-5`, one constant in `apps/api/src/ai/ai.client.ts`), with effort `medium`, structured outputs, and a cached system prompt. Documents are sent as image/PDF blocks with a label for each. Server-side fallback on refusal is enabled. Typed SDK errors map to translated error keys.
+- **Money and dates.** Integer rupees and en-IN grouping. Dates are stored in UTC and shown in Asia/Kolkata. Digits are Latin in both languages, so IDs and amounts stay copyable.
+- **Language.** next-intl reads the locale from a `lang` cookie (default `mr`). `mr.json` and `en.json` have identical keys. Labels are Marathi; values the user types (names, mobile, IDs, survey and serial numbers) are typed in English, one field each. AI text is Marathi because the farmer reads the reasons.
+- **Configuration.** Every environment variable is validated with zod at boot, and a missing value stops the process with a clear message.
+- **Styling rules.** Tailwind with no margins anywhere (flex/grid `gap` and spacer elements instead), symmetric padding only, `cursor-pointer` on every clickable element, one footer in the app shell, and 44 px touch targets. Every officer screen works at 360 px.
+
+**Simplified on purpose (v1).** Each stage has one officer desk; the taluka officer's second sign-off is a documented next step. AgriStack, Aadhaar e-KYC, OTP SMS, fee payment and DBT are simulated. Ceilings and tested models are seeded master data (fictional makers, illustrative ceilings). There is no offline mode or SMS yet.
+
+**Seed coverage.** The seed has a file in every status except `WAITLISTED`. A file is waitlisted only while the taluka's yearly target is full, and filling it would also waitlist the demo farmer's first application. To see the waitlist, lower the target (`UPDATE "TalukaTarget" SET target = used`) and apply as a new farmer; raising it again and running the deadline job selects the earliest waitlisted file.
+
+## 6. Run it locally
+
+Requirements: Node 22+, pnpm 10, Docker.
+
+```bash
+pnpm install
+docker compose up -d                       # PostgreSQL 16 on :5432 (KYA_DB_PORT=5433 to change the host port)
+cp apps/api/.env.example apps/api/.env     # set ANTHROPIC_API_KEY; STORAGE_DRIVER=local; DEMO_OTP=123456
+cp apps/web/.env.example apps/web/.env     # API_URL=http://localhost:4000/api
+pnpm --filter @kya/shared build
+pnpm --filter api exec prisma migrate deploy
+pnpm --filter api seed                     # resets and seeds Purandar taluka; prints the demo logins
+pnpm dev                                   # api :4000 (PORT in apps/api/.env), web :3000
+```
+
+Run the deadline job by hand: `curl -X POST localhost:4000/api/internal/deadlines` (with `SCHEDULER_SA_EMAIL=local`, outside production only).
+
+**Deploy to Google Cloud** (Cloud Run, Cloud SQL, Cloud Storage, Secret Manager, Cloud Scheduler; region `asia-south1`):
+
+```bash
+PROJECT_ID=<project> ANTHROPIC_API_KEY=<key> SEED_OFFICER_PASSWORD=<password> ./infra/deploy.sh
+```
+
+The script is idempotent. It creates the APIs, the registry, the database, the bucket, the service accounts and IAM, and the secrets. It then builds both images with Cloud Build, runs the migrate and seed jobs, deploys both services, sets CORS and `WEB_ORIGIN`, and creates the hourly scheduler job.
+
+## Repository layout
+
+```
+apps/web        Next.js (App Router) — pages, server actions, lib/api (server-only client), messages/mr.json + en.json
+apps/api        NestJS — auth, applications, workflow (state machine), uploads, officer queue, ai, deadlines, events
+                prisma/schema.prisma + migrations · src/seed (Purandar seed, sample document renderer)
+packages/shared enums, transition table, zod schemas, AI schemas, subsidy formula, API types
+infra/          deploy.sh (gcloud), cors.json
+docs/           PRD, developer documentation, VIDEO_SCRIPT.md, screenshots
+```

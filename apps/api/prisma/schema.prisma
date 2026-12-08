@@ -1,0 +1,240 @@
+// Krishi Yantra Anudan data model (Dev doc C1).
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FARMER
+  OFFICER
+}
+
+enum Status {
+  WAITLISTED
+  PENDING_DOCUMENT_UPLOAD
+  DOCUMENT_SCRUTINY
+  DOCUMENTS_SENT_BACK
+  PENDING_INVOICE_UPLOAD
+  SPOT_INSPECTION
+  INVOICE_SENT_BACK
+  PAYMENT_RECOMMENDATION
+  FUND_DISBURSED
+  REJECTED
+  SLA_CANCELLED
+  PRESANCTION_LAPSED
+  CANCELLED_BY_APPLICANT
+}
+
+enum DocumentKind {
+  QUOTATION
+  TEST_REPORT
+  TRACTOR_RC
+  INVOICE
+  INSPECTION_PHOTO
+}
+
+enum AiKind {
+  DOC_SCRUTINY
+  INSPECTION
+  PAYMENT
+}
+
+enum Category {
+  GENERAL
+  OBC
+  SC
+  ST
+  VJNT
+  SBC
+  EWS
+}
+
+model User {
+  id        String          @id @default(cuid())
+  role      Role
+  createdAt DateTime        @default(now())
+  farmer    FarmerProfile?
+  officer   OfficerProfile?
+}
+
+model FarmerProfile {
+  userId          String   @id
+  user            User     @relation(fields: [userId], references: [id])
+  farmerId        String   @unique
+  /// HMAC-SHA256 of the Aadhaar number (AADHAAR_HASH_KEY). The full number is never stored.
+  aadhaarHash     String   @unique
+  aadhaarLast4    String
+  name            String
+  mobile          String   @unique
+  gender          String
+  category        Category
+  isSmallMarginal Boolean
+  ownsTractor     Boolean
+  village         String
+  taluka          String
+  district        String
+  bankMasked      String
+  landParcels     Json
+
+  @@index([village])
+}
+
+model OfficerProfile {
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id])
+  loginId       String   @unique
+  passwordHash  String
+  name          String
+  designationMr String
+  designationEn String
+  circleMr      String
+  circleEn      String
+  villages      String[]
+}
+
+model Component {
+  id              String  @id
+  mainMr          String
+  mainEn          String
+  itemMr          String
+  itemEn          String
+  wheelDrive      String?
+  hpRange         String?
+  typeMr          String
+  typeEn          String
+  nameMr          String
+  nameEn          String
+  tractorDrawn    Boolean
+  ceilingPriority Int
+  ceilingGeneral  Int
+  testedModels    Json
+  sortOrder       Int     @default(0)
+}
+
+model PriorBenefit {
+  id          String @id @default(cuid())
+  farmerId    String
+  componentId String
+  year        Int
+
+  @@index([farmerId])
+}
+
+model TalukaTarget {
+  taluka String
+  year   Int
+  target Int
+  used   Int
+
+  @@id([taluka, year])
+}
+
+model Application {
+  id                    String    @id @default(cuid())
+  appNo                 String    @unique
+  farmerUserId          String
+  componentId           String
+  status                Status
+  taluka                String
+  stageEnteredAt        DateTime
+  appliedAt             DateTime
+  selectedAt            DateTime?
+  waitlistedAt          DateTime?
+  docsDueAt             DateTime?
+  presanctionNo         String?   @unique
+  presanctionAt         DateTime?
+  presanctionValidUntil DateTime?
+  indicativeSubsidy     Int?
+  billAmountInclGst     Int?
+  finalSubsidy          Int?
+  sendBackCount         Int       @default(0)
+  lastResubmittedAt     DateTime?
+  holdsSlot             Boolean   @default(false)
+  /// IST year whose TalukaTarget the held slot counts against.
+  slotYear              Int?
+
+  @@index([status])
+  @@index([farmerUserId])
+}
+
+model Document {
+  id            String       @id @default(cuid())
+  applicationId String
+  kind          DocumentKind
+  version       Int
+  fileName      String
+  storagePath   String
+  mimeType      String
+  sizeBytes     Int
+  sha256        String
+  state         String // PENDING | UPLOADED
+  uploadedById  String
+  createdAt     DateTime     @default(now())
+  uploadedAt    DateTime?
+  supersededAt  DateTime?
+  lat           Float?
+  lng           Float?
+  accuracyM     Float?
+  capturedAt    DateTime?
+
+  @@index([applicationId, kind])
+}
+
+model Inspection {
+  applicationId       String    @id
+  officerUserId       String
+  visitedAt           DateTime?
+  checklist           Json
+  serialNumber        String?
+  notesMr             String?
+  reportMr            String?
+  confirmedBillAmount Int?
+  updatedAt           DateTime  @updatedAt
+}
+
+model AiSuggestion {
+  id            String   @id @default(cuid())
+  applicationId String
+  kind          AiKind
+  part          String?
+  inputHash     String
+  model         String
+  state         String // READY | FAILED
+  input         Json?
+  output        Json?
+  errorKey      String?
+  latencyMs     Int?
+  inputTokens   Int?
+  outputTokens  Int?
+  disposition   String?
+  createdAt     DateTime @default(now())
+
+  @@index([applicationId, kind])
+}
+
+model Event {
+  id             String   @id @default(cuid())
+  applicationId  String
+  at             DateTime @default(now())
+  actorUserId    String?
+  actorRole      String // FARMER | OFFICER | SYSTEM
+  type           String
+  fromStatus     Status?
+  toStatus       Status?
+  reasonMr       String?
+  data           Json?
+  aiSuggestionId String?
+
+  @@index([applicationId, at])
+}
+
+model Sequence {
+  name  String @id
+  value Int
+}
