@@ -12,6 +12,8 @@
 # DATABASE_URL is needed on the first run only (later runs reuse the secret). Every GCP resource and secret is
 # prefixed "kya" so the script can share a project with other apps.
 # Steps can be skipped with SKIP_INFRA=1 (only rebuild + redeploy) or SKIP_SEED=1.
+# CUSTOM_DOMAIN=app.example.com maps that domain to the web service (free Cloud Run domain mapping). The domain must be
+# verified for the gcloud account first (gcloud domains verify), and its DNS needs a CNAME to ghs.googlehosted.com.
 set -euo pipefail
 
 : "${PROJECT_ID:?set PROJECT_ID}"
@@ -121,10 +123,18 @@ g run deploy kya-web --image "${AR}/web:${TAG}" --region "$REGION" --service-acc
   --set-env-vars "API_URL=${API_URL}/api,API_AUDIENCE=${API_URL},DEMO_OTP=123456" \
   --min-instances 0 --max-instances 1 --memory 512Mi --allow-unauthenticated --port 8080
 WEB_URL="$(g run services describe kya-web --region "$REGION" --format='value(status.url)')"
+ORIGINS="[\"${WEB_URL}\"]"
+if [[ -n "${CUSTOM_DOMAIN:-}" ]]; then
+  g beta run domain-mappings describe --domain "$CUSTOM_DOMAIN" --region "$REGION" >/dev/null 2>&1 || \
+    g beta run domain-mappings create --service kya-web --domain "$CUSTOM_DOMAIN" --region "$REGION" >/dev/null
+  ORIGINS="[\"${WEB_URL}\", \"https://${CUSTOM_DOMAIN}\"]"
+  WEB_URL="https://${CUSTOM_DOMAIN}"
+fi
 
-# Now that both URLs exist: WEB_ORIGIN and the scheduler audience on the api, bucket CORS to the web URL.
+# Now that both URLs exist: WEB_ORIGIN and the scheduler audience on the api, bucket CORS to the web URLs
+# (browsers PUT uploads straight to the bucket from whichever web address they use).
 g run services update kya-api --region "$REGION" --update-env-vars "^|^$(api_env "$WEB_URL" "$API_URL")" >/dev/null
-sed "s#__WEB_ORIGIN__#${WEB_URL}#" "$ROOT/infra/cors.json" > /tmp/kya-cors.json
+sed "s#\\[\"__WEB_ORIGIN__\"\\]#${ORIGINS}#" "$ROOT/infra/cors.json" > /tmp/kya-cors.json
 g storage buckets update "gs://$BUCKET" --cors-file=/tmp/kya-cors.json >/dev/null
 
 echo "== 10. Scheduler (deadline job every 6 hours, OIDC as kya-scheduler)"

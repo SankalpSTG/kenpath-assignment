@@ -6,7 +6,7 @@ A Marathi-first workflow app for the **MahaDBT farm machinery subsidy** in Mahar
 
 | | |
 |---|---|
-| **Live app** | **https://kya-web-oefjym6lba-as.a.run.app** (Cloud Run, Singapore; scales to zero, so the first page after an idle spell takes a few seconds). To run it yourself: `docker compose up --build`, then open http://localhost:3000 (section 6). |
+| **Live app** | **https://kenpath-task.sankalppol.com** (Cloud Run, Singapore; scales to zero, so the first page after an idle spell takes a few seconds). To run it yourself: `docker compose up --build`, then open http://localhost:3000 (section 6). |
 | **Officer login** | User ID `officer.saswad` · Password `Saswad@2026` (सासवड मंडळ, Purandar: 17 seeded files) |
 | **Second officer** | User ID `officer.morgaon` · Password `Saswad@2026` (मोरगाव मंडळ, Baramati: cannot see Purandar files, and vice versa) |
 | **Demo farmer (no application yet)** | Aadhaar `2345 6700 0019` (Sunita Pawar) · OTP `123456` |
@@ -195,6 +195,8 @@ Run the deadline job by hand: `curl -X POST localhost:4000/api/internal/deadline
 ```bash
 PROJECT_ID=<project> ANTHROPIC_API_KEY=<key> SEED_OFFICER_PASSWORD=<password> DATABASE_URL=<neon direct connection string> ./infra/deploy.sh
 ```
+
+Add `CUSTOM_DOMAIN=kenpath-task.sankalppol.com` to keep the custom domain: the script maps it to the web service (free Cloud Run domain mapping, Google-managed HTTPS) and allows it in the bucket CORS. The domain must be verified for the gcloud account, with a CNAME to `ghs.googlehosted.com`.
 
 **Everything scales to zero when idle,** so an unused deployment costs close to nothing:
 

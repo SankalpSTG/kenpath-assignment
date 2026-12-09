@@ -191,6 +191,7 @@ Changes against Dev doc C1:
 - **Every resource and secret is prefixed `kya`.** The deployment shares the `latencot-apps` project with other apps.
 - **The image registry** keeps the 2 newest images per service.
 - **`.gcloudignore`** keeps `.env` files out of the Cloud Build upload.
+- **Custom domain** `kenpath-task.sankalppol.com` through Cloud Run domain mapping (free, Google-managed certificate). A load balancer would cost money while idle.
 
 ## 12. Unchanged locked decisions (PRD §2)
 
