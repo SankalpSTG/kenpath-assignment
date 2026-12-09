@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 /**
  * Login layout. The image fills the full window height at its own aspect ratio, so its size never
  * changes with the width: only the space around the form does. When that space drops below
- * FORM_MIN_PX, the next narrower image is used (3:2 → 4:3 → 1:1). Below that: "boxed" (image in a
+ * FORM_MIN_PX, the narrower image is used (4:3 → 1:1). Below that: "boxed" (image in a
  * card beside the form card, from BOXED_MIN_PX wide), then "phone" (form only, no image).
  *
  * The choice needs both width and height, which CSS media queries cannot combine this way, so an
@@ -15,10 +15,9 @@ const FORM_MIN_PX = 340;
 /** Below this window width the full-height image is never used: image box beside the form instead. */
 const SPLIT_MIN_PX = 1200;
 const BOXED_MIN_PX = 576;
-const HEROES: [string, number][] = [["3x2", 3 / 2], ["4x3", 4 / 3], ["1x1", 1]];
+const HEROES: [string, number][] = [["4x3", 4 / 3], ["1x1", 1]];
 /** Written out in full so Tailwind generates them. */
 const SHOW_WHEN: Record<string, string> = {
-  "3x2": "group-data-[hero=3x2]:block",
   "4x3": "group-data-[hero=4x3]:block",
   "1x1": "group-data-[hero=1x1]:block",
 };
@@ -67,7 +66,6 @@ export function LoginShell({ alt, children }: { alt: string; children: ReactNode
       <script dangerouslySetInnerHTML={{ __html: pickScript }} />
       {/* Split: full-height image at its own aspect ratio. */}
       <div className="hidden h-full flex-none group-data-[layout=split]:flex">
-        {heroImg("3x2")}
         {heroImg("4x3")}
         {heroImg("1x1")}
       </div>

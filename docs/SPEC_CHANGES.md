@@ -66,11 +66,11 @@ V0 status, 9 Dec 2026: complete and verified locally. It is not deployed to GCP 
 
 | Window | Layout |
 |---|---|
-| 1200 px and wider | The scheme banner fills the full window height on the left, at its own shape and never cropped. The form column on the right takes the remaining width. The banner is 3:2 when the remaining width is at least 340 px, otherwise 4:3, otherwise 1:1. As the window narrows, the form column shrinks first, then the banner switches to a narrower image. |
+| 1200 px and wider | The scheme banner fills the full window height on the left, at its own shape and never cropped. The form column on the right takes the remaining width. The banner is 4:3 when the remaining width is at least 340 px, otherwise 1:1. As the window narrows, the form column shrinks first, then the banner switches to a narrower image. |
 | 576–1199 px | The 1:1 banner is a card beside the form card. As the window narrows, the form shrinks first, down to 300 px, then the image card. The "Log in" title is hidden in this layout; screen readers still read it. |
 | Under 576 px (phones) | Form only, no image. |
 
-- The banner images are three WebP files of about 200 KB each: `apps/web/public/login-{3x2,4x3,1x1}.webp`. Only the one shown is downloaded.
+- The banner images are two WebP files of about 200 KB each: `apps/web/public/login-{4x3,1x1}.webp`. Only the one shown is downloaded.
 - The layout is picked from the window's width and height by a small inline script before first paint, and again on resize (`components/LoginShell.tsx`). CSS media queries can't combine width and height that way.
 - The login page hides the app-shell header and footer. It has its own top row (app name + मराठी/EN toggle) and its own footer line, **"© कृषी यंत्र अनुदान"**.
   - This departs from the "one footer in the app shell, never per page" rule (PRD §10, Dev doc A3) for this one page.
