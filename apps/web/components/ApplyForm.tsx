@@ -115,7 +115,10 @@ export function ApplyForm({ components, profile }: { components: ComponentDto[];
     return (
       <Card tone={selected ? "green" : "grey"}>
         <h2 className="text-xl font-bold">{t("submitted")}</h2>
-        <p className="font-mono text-sm">{t("appNo", { no: created.appNo })}</p>
+        <div className="flex flex-col gap-1 rounded-lg border border-stone-200 bg-white px-3 py-2">
+          <p className="font-mono text-lg font-bold">{t("appNo", { no: created.appNo })}</p>
+          <p className="text-sm text-stone-600">{t("tellOfficer")}</p>
+        </div>
         {selected ? (
           <>
             <p className="text-lg font-semibold text-brand-800">{t("selected")}</p>

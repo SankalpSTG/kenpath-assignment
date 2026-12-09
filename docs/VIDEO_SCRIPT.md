@@ -12,15 +12,17 @@ Record in a desktop browser with a phone-sized window ready (Chrome DevTools dev
 
 **0:30 – 1:15 · Farmer applies**
 
-*Log in as the demo farmer (Farmer ID 27100000001, OTP 123456).*
+*Log in as the demo farmer (Aadhaar 2345 6700 0019, OTP 123456). Point at "OTP sent to XXXXXXXX01".*
 
-> "The farmer logs in with their Farmer ID and OTP. Name, land and category come from their profile, which stands in for AgriStack."
+> "The farmer logs in with their Aadhaar number and an OTP, not a system ID they would have to remember. A mistyped number is caught on screen by the Aadhaar checksum. Name, land and category come from their profile, which stands in for AgriStack."
 
 *Click नवीन अर्ज करा. Pick कृषी यंत्र / अवजारे → ट्रॅक्टरचलित अवजारे → 2WD → 35-40 HP → जमीन मशागत → रोटाव्हेटर (६ फूट).*
 
 > "These are the seven fields of the real MahaDBT form, as cascading selects. The indicative subsidy updates live: 50 percent, because she is a woman and a small farmer, capped at the ceiling."
 
-*Tick the declaration and submit. Show "आपली निवड झाली आहे" and the 10-day countdown. Open the history: अर्ज सादर, शुल्क भरले, निवड झाली.*
+*Tick the declaration and submit. Show "आपली निवड झाली आहे", the application number (KYA-2026-…) with "अधिकाऱ्यांशी बोलताना हा क्रमांक सांगा", and the 10-day countdown. Open the history: अर्ज सादर, शुल्क भरले, निवड झाली.*
+
+> "The application number is the one reference the farmer and the officer share. On the phone, the officer finds the file by that number, the farmer's name or mobile."
 
 *Upload the quotation and test report from /samples (use the camera on a phone if recording one). Show the progress bar, the compressed size and "कागदपत्रे सादर करा".*
 
@@ -44,7 +46,7 @@ Record in a desktop browser with a phone-sized window ready (Chrome DevTools dev
 
 **2:30 – 3:00 · Farmer fixes, officer forwards**
 
-*Log in as Ramesh (27100000002).*
+*Log in as Ramesh (Aadhaar 2345 6700 0026).*
 
 > "Ramesh sees exactly what's wrong, and only the test report is marked बदला. He can't resubmit until it's replaced."
 

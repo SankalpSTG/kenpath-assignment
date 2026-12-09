@@ -9,3 +9,5 @@ const IST_OFFSET_MS = 330 * 60_000;
 export const istYear = (d: Date): number => new Date(d.getTime() + IST_OFFSET_MS).getUTCFullYear();
 /** YYYY-MM-DD of the IST calendar day. */
 export const istDate = (d: Date): string => new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+/** "YYYY-MM-DD HH:MM IST" for facts sent to the AI, so its dates match what the officer sees. */
+export const istDateTime = (d: Date): string => `${new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 16).replace("T", " ")} IST`;

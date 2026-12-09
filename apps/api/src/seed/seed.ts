@@ -5,7 +5,10 @@ import { createHash } from "node:crypto";
 import {
   computeSubsidy,
   DISTRICT,
-  TALUKA,
+  appNoSequence,
+  formatAppNo,
+  talukaLabel,
+  talukaOfVillage,
   villageLabel,
   verhoeffDigit,
   groupAadhaar,
@@ -24,8 +27,8 @@ import { fmtDate, renderInvoice, renderMachinePhoto, renderQuotation, renderRc, 
 import { COMPONENTS, DEALERS, INSTITUTE_ADDRESS, specOf, VILLAGE_GPS, type ComponentSeed } from "./master-data";
 
 /**
- * Resets the database and seeds one real taluka (Purandar, Pune) with an officer, a demo farmer
- * and ~17 files covering every status, with dates relative to now. Documents are rendered PNGs
+ * Resets the database and seeds Purandar taluka (Pune) with an officer, a demo farmer and 17 files,
+ * plus three Baramati villages with a second officer and 3 files (one waitlisted): every status is covered, with dates relative to now. Documents are rendered PNGs
  * stamped "नमुना / SAMPLE"; some carry deliberate errors for the AI to find.
  */
 
@@ -41,18 +44,21 @@ const comp = (id: string): ComponentSeed => {
   return c;
 };
 
-export const DEMO_FARMER_ID = "27100000001";
-export const MISMATCH_FARMER_ID = "27100000002";
+/** Seed-only keys for the farmers below (not stored, not shown). */
+export const DEMO_FARMER = "F01";
+export const MISMATCH_FARMER = "F02";
+export const WAITLISTED_FARMER = "F21";
 
-/** Fictional demo Aadhaar numbers: "2345 6700 0NN" + Verhoeff check digit (NN = seed farmer number). */
+/** Fictional demo Aadhaar numbers: "2345 6700 0NN" + Verhoeff check digit (NN = seed farmer number, F01 → 01). */
 export function demoAadhaar(seedFarmerKey: string): string {
-  const base = `23456700${seedFarmerKey.slice(-3)}`;
+  const base = `23456700${seedFarmerKey.slice(1).padStart(3, "0")}`;
   return base + verhoeffDigit(base);
 }
 export const OFFICER_LOGIN = "officer.saswad";
+export const OFFICER2_LOGIN = "officer.morgaon";
 
 interface FarmerSeed {
-  farmerId: string;
+  key: string;
   name: string;
   mobile: string;
   village: string;
@@ -64,35 +70,44 @@ interface FarmerSeed {
 }
 
 const FARMERS: FarmerSeed[] = [
-  { farmerId: DEMO_FARMER_ID, name: "Sunita Pawar", mobile: "9822000001", village: "SASWAD", gender: "F", category: "GENERAL", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "112/2", areaHa: 0.8 }] },
-  { farmerId: MISMATCH_FARMER_ID, name: "Ramesh Jagtap", mobile: "9822000002", village: "JEJURI", gender: "M", category: "OBC", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "45/1", areaHa: 1.1 }] },
-  { farmerId: "27100000003", name: "Anil Kunjir", mobile: "9822000003", village: "WALHE", gender: "M", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "210", areaHa: 2.6 }, { surveyNo: "211/1", areaHa: 0.7 }] },
-  { farmerId: "27100000004", name: "Sanjay Kamthe", mobile: "9822000004", village: "SASWAD", gender: "M", category: "SC", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "88/3", areaHa: 0.9 }] },
-  { farmerId: "27100000005", name: "Vaishali Zende", mobile: "9822000005", village: "NIRA", gender: "F", category: "GENERAL", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "301/2", areaHa: 1.2 }] },
-  { farmerId: "27100000006", name: "Prakash Borawake", mobile: "9822000006", village: "PISARVE", gender: "M", category: "OBC", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "17", areaHa: 3.4 }] },
-  { farmerId: "27100000007", name: "Meena Shinde", mobile: "9822000007", village: "KODIT", gender: "F", category: "ST", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "56/4", areaHa: 1.0 }] },
-  { farmerId: "27100000008", name: "Ganesh Jadhav", mobile: "9822000008", village: "JEJURI", gender: "M", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "142", areaHa: 2.2 }] },
-  { farmerId: "27100000009", name: "Rohini Kadam", mobile: "9822000009", village: "SASWAD", gender: "F", category: "OBC", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "73/1", areaHa: 0.6 }] },
-  { farmerId: "27100000010", name: "Dattatray Gaikwad", mobile: "9822000010", village: "WALHE", gender: "M", category: "VJNT", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "19/2", areaHa: 1.4 }] },
-  { farmerId: "27100000011", name: "Kiran Lonkar", mobile: "9822000011", village: "NIRA", gender: "M", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "402", areaHa: 4.1 }] },
-  { farmerId: "27100000012", name: "Sachin Mehetre", mobile: "9822000012", village: "PISARVE", gender: "M", category: "GENERAL", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "64", areaHa: 1.5 }] },
-  { farmerId: "27100000013", name: "Shobha Kunjir", mobile: "9822000013", village: "KODIT", gender: "F", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "23/1", areaHa: 2.3 }] },
-  { farmerId: "27100000014", name: "Balasaheb Tupe", mobile: "9822000014", village: "SASWAD", gender: "M", category: "GENERAL", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "9/5", areaHa: 1.6 }] },
-  { farmerId: "27100000015", name: "Nitin Darekar", mobile: "9822000015", village: "JEJURI", gender: "M", category: "OBC", isSmallMarginal: false, ownsTractor: false, land: [{ surveyNo: "131", areaHa: 2.8 }] },
-  { farmerId: "27100000016", name: "Asha Bhosale", mobile: "9822000016", village: "NIRA", gender: "F", category: "SC", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "355/2", areaHa: 0.5 }] },
-  { farmerId: "27100000017", name: "Vikas Chavan", mobile: "9822000017", village: "WALHE", gender: "M", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "77", areaHa: 2.9 }] },
-  { farmerId: "27100000018", name: "Pooja Garud", mobile: "9822000018", village: "PISARVE", gender: "F", category: "GENERAL", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "28/3", areaHa: 0.7 }] },
+  { key: DEMO_FARMER, name: "Sunita Pawar", mobile: "9822000001", village: "SASWAD", gender: "F", category: "GENERAL", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "112/2", areaHa: 0.8 }] },
+  { key: MISMATCH_FARMER, name: "Ramesh Jagtap", mobile: "9822000002", village: "JEJURI", gender: "M", category: "OBC", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "45/1", areaHa: 1.1 }] },
+  { key: "F03", name: "Anil Kunjir", mobile: "9822000003", village: "WALHE", gender: "M", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "210", areaHa: 2.6 }, { surveyNo: "211/1", areaHa: 0.7 }] },
+  { key: "F04", name: "Sanjay Kamthe", mobile: "9822000004", village: "SASWAD", gender: "M", category: "SC", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "88/3", areaHa: 0.9 }] },
+  { key: "F05", name: "Vaishali Zende", mobile: "9822000005", village: "NIRA", gender: "F", category: "GENERAL", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "301/2", areaHa: 1.2 }] },
+  { key: "F06", name: "Prakash Borawake", mobile: "9822000006", village: "PISARVE", gender: "M", category: "OBC", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "17", areaHa: 3.4 }] },
+  { key: "F07", name: "Meena Shinde", mobile: "9822000007", village: "KODIT", gender: "F", category: "ST", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "56/4", areaHa: 1.0 }] },
+  { key: "F08", name: "Ganesh Jadhav", mobile: "9822000008", village: "JEJURI", gender: "M", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "142", areaHa: 2.2 }] },
+  { key: "F09", name: "Rohini Kadam", mobile: "9822000009", village: "SASWAD", gender: "F", category: "OBC", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "73/1", areaHa: 0.6 }] },
+  { key: "F10", name: "Dattatray Gaikwad", mobile: "9822000010", village: "WALHE", gender: "M", category: "VJNT", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "19/2", areaHa: 1.4 }] },
+  { key: "F11", name: "Kiran Lonkar", mobile: "9822000011", village: "NIRA", gender: "M", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "402", areaHa: 4.1 }] },
+  { key: "F12", name: "Sachin Mehetre", mobile: "9822000012", village: "PISARVE", gender: "M", category: "GENERAL", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "64", areaHa: 1.5 }] },
+  { key: "F13", name: "Shobha Kunjir", mobile: "9822000013", village: "KODIT", gender: "F", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "23/1", areaHa: 2.3 }] },
+  { key: "F14", name: "Balasaheb Tupe", mobile: "9822000014", village: "SASWAD", gender: "M", category: "GENERAL", isSmallMarginal: true, ownsTractor: true, land: [{ surveyNo: "9/5", areaHa: 1.6 }] },
+  { key: "F15", name: "Nitin Darekar", mobile: "9822000015", village: "JEJURI", gender: "M", category: "OBC", isSmallMarginal: false, ownsTractor: false, land: [{ surveyNo: "131", areaHa: 2.8 }] },
+  { key: "F16", name: "Asha Bhosale", mobile: "9822000016", village: "NIRA", gender: "F", category: "SC", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "355/2", areaHa: 0.5 }] },
+  { key: "F17", name: "Vikas Chavan", mobile: "9822000017", village: "WALHE", gender: "M", category: "GENERAL", isSmallMarginal: false, ownsTractor: true, land: [{ surveyNo: "77", areaHa: 2.9 }] },
+  { key: "F18", name: "Pooja Garud", mobile: "9822000018", village: "PISARVE", gender: "F", category: "GENERAL", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "28/3", areaHa: 0.7 }] },
+  { key: "F19", name: "Vitthal Pawar", mobile: "9822000019", village: "MORGAON", gender: "M", category: "OBC", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "61/2", areaHa: 1.3 }] },
+  { key: "F20", name: "Lata Khomne", mobile: "9822000020", village: "SUPE", gender: "F", category: "GENERAL", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "204", areaHa: 0.9 }] },
+  { key: "F21", name: "Dnyaneshwar Tawre", mobile: "9822000021", village: "LONI_BHAPKAR", gender: "M", category: "SC", isSmallMarginal: true, ownsTractor: false, land: [{ surveyNo: "33/1", areaHa: 1.1 }] },
 ];
 
-const userIds = new Map<string, string>(); // farmerId → userId
-let officerUserId = "";
+const userIds = new Map<string, string>(); // seed key → userId
+/** Officer user id per taluka (each seeded taluka has its own circle officer). */
+const officerByTaluka = new Map<string, string>();
+const officerOf = (app: Application): string => {
+  const id = officerByTaluka.get(app.taluka);
+  if (!id) throw new Error(`no officer for ${app.taluka}`);
+  return id;
+};
 let appSeq = 0;
 let psSeq = 0;
 
 // ---------- low-level writers ----------
 
 async function event(app: Application, type: EventType, at: Date, actor: ActorRole, opts: { from?: Status | null; to?: Status | null; reason?: string; data?: EventDataDto; aiSuggestionId?: string } = {}): Promise<void> {
-  const actorUserId = actor === "SYSTEM" ? null : actor === "OFFICER" ? officerUserId : app.farmerUserId;
+  const actorUserId = actor === "SYSTEM" ? null : actor === "OFFICER" ? officerOf(app) : app.farmerUserId;
   await prisma.event.create({
     data: {
       applicationId: app.id,
@@ -128,7 +143,7 @@ async function doc(app: Application, kind: DocumentKind, png: Buffer, at: Date, 
       sizeBytes: png.length,
       sha256: createHash("sha256").update(png).digest("hex"),
       state: "UPLOADED",
-      uploadedById: opts.by === "OFFICER" ? officerUserId : app.farmerUserId,
+      uploadedById: opts.by === "OFFICER" ? officerOf(app) : app.farmerUserId,
       createdAt: at,
       uploadedAt: at,
       lat: opts.gps?.lat ?? null,
@@ -143,18 +158,20 @@ async function doc(app: Application, kind: DocumentKind, png: Buffer, at: Date, 
   await event(app, "DOCUMENT_UPLOADED", at, opts.by ?? "FARMER", { data: { documentKind: kind, documentVersion: version } });
 }
 
-async function newApp(farmerId: string, componentId: string, appliedAt: Date, selected = true): Promise<Application> {
+async function newApp(farmerKey: string, componentId: string, appliedAt: Date, selected = true): Promise<Application> {
   appSeq++;
-  const farmerUserId = userIds.get(farmerId);
-  if (!farmerUserId) throw new Error(`no farmer ${farmerId}`);
+  const farmerUserId = userIds.get(farmerKey);
+  if (!farmerUserId) throw new Error(`no farmer ${farmerKey}`);
+  const taluka = talukaOfVillage(farmerOf(farmerKey).village);
+  if (!taluka) throw new Error(`no taluka for ${farmerKey}`);
   const year = istYear(NOW);
   const app = await prisma.application.create({
     data: {
-      appNo: `MDBT-${year}-${String(appSeq).padStart(6, "0")}`,
+      appNo: formatAppNo(year, appSeq),
       farmerUserId,
       componentId,
       status: selected ? "PENDING_DOCUMENT_UPLOAD" : "WAITLISTED",
-      taluka: TALUKA.code,
+      taluka,
       stageEnteredAt: appliedAt,
       appliedAt,
       waitlistedAt: appliedAt,
@@ -206,9 +223,9 @@ async function aiSuggestion(app: Application, kind: "DOC_SCRUTINY" | "INSPECTION
 
 // ---------- document renderers bound to a scenario ----------
 
-function farmerOf(farmerId: string): FarmerSeed {
-  const f = FARMERS.find((x) => x.farmerId === farmerId);
-  if (!f) throw new Error(farmerId);
+function farmerOf(farmerKey: string): FarmerSeed {
+  const f = FARMERS.find((x) => x.key === farmerKey);
+  if (!f) throw new Error(farmerKey);
   return f;
 }
 /** What the rendered documents say, so the seeded AI results quote the same dates, numbers and dealers. */
@@ -216,8 +233,8 @@ const quoteMeta = new Map<string, { date: Date }>();
 const invoiceMeta = new Map<string, { date: Date; no: string; dealer: Dealer; noGstin: boolean }>();
 const villageEn = (code: string): string => code.charAt(0) + code.slice(1).toLowerCase();
 
-async function quotation(farmerId: string, c: ComponentSeed, dealer: Dealer, at: Date, opts: { modelIdx?: number; noGstin?: boolean; price?: number } = {}): Promise<Buffer> {
-  const f = farmerOf(farmerId);
+async function quotation(farmerKey: string, c: ComponentSeed, dealer: Dealer, at: Date, opts: { modelIdx?: number; noGstin?: boolean; price?: number } = {}): Promise<Buffer> {
+  const f = farmerOf(farmerKey);
   quoteMeta.set(f.name, { date: at });
   return renderQuotation({
     dealer: opts.noGstin ? { ...dealer, gstin: null } : dealer,
@@ -237,13 +254,13 @@ async function testReport(c: ComponentSeed, modelIdx = 0): Promise<Buffer> {
   return renderTestReport({ institute: inst.full, instituteAddress: inst.address, reportNo: m.reportNo, machine: specOf(c, modelIdx), issueDate: new Date(validUntil.getTime() - 5 * 365 * DAY), validUntil });
 }
 
-async function rc(farmerId: string, regNo: string): Promise<Buffer> {
-  const f = farmerOf(farmerId);
+async function rc(farmerKey: string, regNo: string): Promise<Buffer> {
+  const f = farmerOf(farmerKey);
   return renderRc({ regNo, ownerName: f.name.toUpperCase(), address: `${villageEn(f.village)}, Tal. Purandar, Dist. Pune`, tractor: "Mahindra 275 DI (39 HP)", regDate: new Date(Date.UTC(2019, 4, 14)) });
 }
 
-async function invoice(farmerId: string, c: ComponentSeed, dealer: Dealer, date: Date, serial: string, total: number, opts: { noGstin?: boolean } = {}): Promise<Buffer> {
-  const f = farmerOf(farmerId);
+async function invoice(farmerKey: string, c: ComponentSeed, dealer: Dealer, date: Date, serial: string, total: number, opts: { noGstin?: boolean } = {}): Promise<Buffer> {
+  const f = farmerOf(farmerKey);
   const invoiceNo = `INV/${istYear(NOW)}/${1000 + appSeq * 13}`;
   invoiceMeta.set(f.name, { date, no: invoiceNo, dealer, noGstin: !!opts.noGstin });
   return renderInvoice({
@@ -327,7 +344,28 @@ async function main(): Promise<void> {
       },
     },
   });
-  officerUserId = officer.id;
+  officerByTaluka.set("PURANDAR", officer.id);
+
+  // A second circle in another taluka: its files are invisible to officer.saswad (jurisdiction), and its
+  // yearly target is full, so it shows the waiting list without blocking the Purandar demo farmer.
+  const officer2 = await prisma.user.create({
+    data: {
+      role: "OFFICER",
+      officer: {
+        create: {
+          loginId: OFFICER2_LOGIN,
+          passwordHash: await bcrypt.hash(process.env.SEED_OFFICER_PASSWORD, 10),
+          name: "Sunil Wagh",
+          designationMr: "सहाय्यक कृषी अधिकारी",
+          designationEn: "Assistant Agriculture Officer",
+          circleMr: "मोरगाव मंडळ",
+          circleEn: "Morgaon circle",
+          villages: ["MORGAON", "SUPE", "LONI_BHAPKAR"],
+        },
+      },
+    },
+  });
+  officerByTaluka.set("BARAMATI", officer2.id);
 
   for (const f of FARMERS) {
     const u = await prisma.user.create({
@@ -335,9 +373,8 @@ async function main(): Promise<void> {
         role: "FARMER",
         farmer: {
           create: {
-            farmerId: f.farmerId,
-            aadhaarHash: aadhaarHash(demoAadhaar(f.farmerId)),
-            aadhaarLast4: aadhaarLast4(demoAadhaar(f.farmerId)),
+            aadhaarHash: aadhaarHash(demoAadhaar(f.key)),
+            aadhaarLast4: aadhaarLast4(demoAadhaar(f.key)),
             name: f.name,
             mobile: f.mobile,
             gender: f.gender,
@@ -345,7 +382,7 @@ async function main(): Promise<void> {
             isSmallMarginal: f.isSmallMarginal,
             ownsTractor: f.ownsTractor,
             village: f.village,
-            taluka: TALUKA.code,
+            taluka: talukaOfVillage(f.village) ?? "",
             district: DISTRICT.code,
             bankMasked: `XXXXXXXX${f.mobile.slice(-4)}`,
             landParcels: f.land,
@@ -353,7 +390,7 @@ async function main(): Promise<void> {
         },
       },
     });
-    userIds.set(f.farmerId, u.id);
+    userIds.set(f.key, u.id);
   }
 
   const S = DEALERS.SAMARTH;
@@ -363,10 +400,10 @@ async function main(): Promise<void> {
   // S1 · Ramesh Jagtap · rotavator · resubmitted, still has a model mismatch (RV-6 quotation, RV-6X test report). Live AI should catch it.
   {
     const c = comp("ROTAVATOR_6FT_35_40");
-    const a = await newApp(MISMATCH_FARMER_ID, c.id, ago(16, 3));
-    await doc(a, "QUOTATION", await quotation(MISMATCH_FARMER_ID, c, K, ago(15), { noGstin: true }), ago(14, 5), { fileName: "quotation.jpg" });
+    const a = await newApp(MISMATCH_FARMER, c.id, ago(16, 3));
+    await doc(a, "QUOTATION", await quotation(MISMATCH_FARMER, c, K, ago(15), { noGstin: true }), ago(14, 5), { fileName: "quotation.jpg" });
     await doc(a, "TEST_REPORT", await testReport(c, 1), ago(14, 5), { fileName: "test_report.jpg" });
-    await doc(a, "TRACTOR_RC", await rc(MISMATCH_FARMER_ID, "MH-42-H-1187"), ago(14, 5), { fileName: "rc.jpg" });
+    await doc(a, "TRACTOR_RC", await rc(MISMATCH_FARMER, "MH-42-H-1187"), ago(14, 5), { fileName: "rc.jpg" });
     await event(a, "DOCUMENTS_SUBMITTED", ago(14, 4), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "DOCUMENT_SCRUTINY", data: { documents: [{ kind: "QUOTATION", version: 1 }, { kind: "TEST_REPORT", version: 1 }, { kind: "TRACTOR_RC", version: 1 }] } });
     await event(a, "SENT_BACK", ago(11, 2), "OFFICER", {
       from: "DOCUMENT_SCRUTINY",
@@ -374,7 +411,7 @@ async function main(): Promise<void> {
       reason: "दरपत्रकावर विक्रेत्याचा GSTIN क्रमांक नाही. कृपया त्याच विक्रेत्याकडून GSTIN असलेले नवीन दरपत्रक अपलोड करा.",
       data: { redoKinds: ["QUOTATION"] },
     });
-    await doc(a, "QUOTATION", await quotation(MISMATCH_FARMER_ID, c, K, ago(10)), ago(9, 6), { fileName: "quotation_new.jpg" });
+    await doc(a, "QUOTATION", await quotation(MISMATCH_FARMER, c, K, ago(10)), ago(9, 6), { fileName: "quotation_new.jpg" });
     await event(a, "DOCUMENTS_RESUBMITTED", ago(9, 5), "FARMER", { from: "DOCUMENTS_SENT_BACK", to: "DOCUMENT_SCRUTINY", data: { documents: [{ kind: "QUOTATION", version: 2 }, { kind: "TEST_REPORT", version: 1 }, { kind: "TRACTOR_RC", version: 1 }] } });
     await setApp(a, { status: "DOCUMENT_SCRUTINY", stageEnteredAt: ago(9, 5), sendBackCount: 1, lastResubmittedAt: ago(9, 5), docsDueAt: plus(ago(11, 2), 10) });
   }
@@ -382,10 +419,10 @@ async function main(): Promise<void> {
   // S2 · Anil Kunjir · seed drill · fresh in scrutiny, AI not yet run.
   {
     const c = comp("SEED_DRILL_9R_35_40");
-    const a = await newApp("27100000003", c.id, ago(5));
-    await doc(a, "QUOTATION", await quotation("27100000003", c, S, ago(4)), ago(2, 4));
+    const a = await newApp("F03", c.id, ago(5));
+    await doc(a, "QUOTATION", await quotation("F03", c, S, ago(4)), ago(2, 4));
     await doc(a, "TEST_REPORT", await testReport(c, 0), ago(2, 4));
-    await doc(a, "TRACTOR_RC", await rc("27100000003", "MH-12-KT-3310"), ago(2, 4));
+    await doc(a, "TRACTOR_RC", await rc("F03", "MH-12-KT-3310"), ago(2, 4));
     await event(a, "DOCUMENTS_SUBMITTED", ago(2, 3), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "DOCUMENT_SCRUTINY", data: { documents: [{ kind: "QUOTATION", version: 1 }, { kind: "TEST_REPORT", version: 1 }, { kind: "TRACTOR_RC", version: 1 }] } });
     await setApp(a, { status: "DOCUMENT_SCRUTINY", stageEnteredAt: ago(2, 3) });
   }
@@ -393,8 +430,8 @@ async function main(): Promise<void> {
   // S3 · Sanjay Kamthe · power tiller · clean file, past the 7-day target (उशीर). Seeded AI says forward.
   {
     const c = comp("POWER_TILLER_8HP");
-    const a = await newApp("27100000004", c.id, ago(12));
-    await doc(a, "QUOTATION", await quotation("27100000004", c, S, ago(10)), ago(8, 6));
+    const a = await newApp("F04", c.id, ago(12));
+    await doc(a, "QUOTATION", await quotation("F04", c, S, ago(10)), ago(8, 6));
     await doc(a, "TEST_REPORT", await testReport(c, 0), ago(8, 6));
     await event(a, "DOCUMENTS_SUBMITTED", ago(8, 5), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "DOCUMENT_SCRUTINY", data: { documents: [{ kind: "QUOTATION", version: 1 }, { kind: "TEST_REPORT", version: 1 }] } });
     await setApp(a, { status: "DOCUMENT_SCRUTINY", stageEnteredAt: ago(8, 5) });
@@ -404,8 +441,8 @@ async function main(): Promise<void> {
   // S4 · Vaishali Zende · power sprayer · quotation without GSTIN; seeded AI suggests send back (AI: समस्या).
   {
     const c = comp("POWER_SPRAYER_16L");
-    const a = await newApp("27100000005", c.id, ago(7));
-    await doc(a, "QUOTATION", await quotation("27100000005", c, N, ago(5), { noGstin: true }), ago(3, 2));
+    const a = await newApp("F05", c.id, ago(7));
+    await doc(a, "QUOTATION", await quotation("F05", c, N, ago(5), { noGstin: true }), ago(3, 2));
     await doc(a, "TEST_REPORT", await testReport(c, 0), ago(3, 2));
     await event(a, "DOCUMENTS_SUBMITTED", ago(3, 1), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "DOCUMENT_SCRUTINY", data: { documents: [{ kind: "QUOTATION", version: 1 }, { kind: "TEST_REPORT", version: 1 }] } });
     await setApp(a, { status: "DOCUMENT_SCRUTINY", stageEnteredAt: ago(3, 1) });
@@ -424,10 +461,10 @@ async function main(): Promise<void> {
   // S5 · Prakash Borawake · cultivator · sent back for an expired test report; farmer deadline in 2 days (मुदत जवळ).
   {
     const c = comp("CULTIVATOR_9T_35_40");
-    const a = await newApp("27100000006", c.id, ago(15));
-    await doc(a, "QUOTATION", await quotation("27100000006", c, S, ago(13), { modelIdx: 1 }), ago(11, 3));
+    const a = await newApp("F06", c.id, ago(15));
+    await doc(a, "QUOTATION", await quotation("F06", c, S, ago(13), { modelIdx: 1 }), ago(11, 3));
     await doc(a, "TEST_REPORT", await testReport(c, 1), ago(11, 3));
-    await doc(a, "TRACTOR_RC", await rc("27100000006", "MH-12-PB-0917"), ago(11, 3));
+    await doc(a, "TRACTOR_RC", await rc("F06", "MH-12-PB-0917"), ago(11, 3));
     await event(a, "DOCUMENTS_SUBMITTED", ago(11, 2), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "DOCUMENT_SCRUTINY" });
     await event(a, "SENT_BACK", ago(8, 1), "OFFICER", {
       from: "DOCUMENT_SCRUTINY",
@@ -440,17 +477,17 @@ async function main(): Promise<void> {
 
   // S6 · Meena Shinde · rotavator 5 ft · selected 4 days ago, documents pending.
   {
-    const a = await newApp("27100000007", "ROTAVATOR_5FT_20_35", ago(4, 2));
+    const a = await newApp("F07", "ROTAVATOR_5FT_20_35", ago(4, 2));
     await setApp(a, { status: "PENDING_DOCUMENT_UPLOAD", stageEnteredAt: ago(4, 2), docsDueAt: plus(ago(4, 2), 10) });
   }
 
   // Helper for files that passed step 1.
-  async function throughPresanction(farmerId: string, c: ComponentSeed, dealer: Dealer, appliedDaysAgo: number, psDaysAgo: number): Promise<Application> {
-    const f = farmerOf(farmerId);
-    const a = await newApp(farmerId, c.id, ago(appliedDaysAgo));
-    await doc(a, "QUOTATION", await quotation(farmerId, c, dealer, ago(appliedDaysAgo - 1)), ago(appliedDaysAgo - 2));
+  async function throughPresanction(farmerKey: string, c: ComponentSeed, dealer: Dealer, appliedDaysAgo: number, psDaysAgo: number): Promise<Application> {
+    const f = farmerOf(farmerKey);
+    const a = await newApp(farmerKey, c.id, ago(appliedDaysAgo));
+    await doc(a, "QUOTATION", await quotation(farmerKey, c, dealer, ago(appliedDaysAgo - 1)), ago(appliedDaysAgo - 2));
     await doc(a, "TEST_REPORT", await testReport(c, 0), ago(appliedDaysAgo - 2));
-    if (c.tractorDrawn) await doc(a, "TRACTOR_RC", await rc(farmerId, `MH-12-${f.mobile.slice(-4)}`), ago(appliedDaysAgo - 2));
+    if (c.tractorDrawn) await doc(a, "TRACTOR_RC", await rc(farmerKey, `MH-12-${f.mobile.slice(-4)}`), ago(appliedDaysAgo - 2));
     await event(a, "DOCUMENTS_SUBMITTED", ago(appliedDaysAgo - 2, -1), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "DOCUMENT_SCRUTINY" });
     const sid = await aiSuggestion(a, "DOC_SCRUTINY", null, passScrutiny(c, dealer, c.spec.price, f.name), ago(psDaysAgo, 3));
     await prisma.aiSuggestion.update({ where: { id: sid }, data: { disposition: "USED" } });
@@ -471,14 +508,14 @@ async function main(): Promise<void> {
   }
 
   // S7 · Ganesh Jadhav · pre-sanction lapsing in 2 days.
-  await throughPresanction("27100000008", comp("ROTAVATOR_5FT_20_35"), K, 36, 28);
+  await throughPresanction("F08", comp("ROTAVATOR_5FT_20_35"), K, 36, 28);
   // S8 · Rohini Kadam · pre-sanction 5 days ago.
-  await throughPresanction("27100000009", comp("POWER_SPRAYER_16L"), S, 14, 5);
+  await throughPresanction("F09", comp("POWER_SPRAYER_16L"), S, 14, 5);
 
-  async function invoiceStep(a: Application, farmerId: string, c: ComponentSeed, dealer: Dealer, invoiceDaysAgo: number, total: number, serial: string, opts: { noGstin?: boolean } = {}): Promise<Application> {
+  async function invoiceStep(a: Application, farmerKey: string, c: ComponentSeed, dealer: Dealer, invoiceDaysAgo: number, total: number, serial: string, opts: { noGstin?: boolean } = {}): Promise<Application> {
     const psAt = a.presanctionAt ?? NOW;
     const invDate = plus(psAt, Math.max(1, Math.round((NOW.getTime() - psAt.getTime()) / DAY - invoiceDaysAgo - 1)));
-    await doc(a, "INVOICE", await invoice(farmerId, c, dealer, invDate, serial, total, opts), ago(invoiceDaysAgo, 1), { fileName: "gst_bill.jpg" });
+    await doc(a, "INVOICE", await invoice(farmerKey, c, dealer, invDate, serial, total, opts), ago(invoiceDaysAgo, 1), { fileName: "gst_bill.jpg" });
     await event(a, "INVOICE_SUBMITTED", ago(invoiceDaysAgo), "FARMER", { from: "PENDING_INVOICE_UPLOAD", to: "SPOT_INSPECTION", data: { documents: [{ kind: "INVOICE", version: 1 }] } });
     return setApp(a, { status: "SPOT_INSPECTION", stageEnteredAt: ago(invoiceDaysAgo) });
   }
@@ -486,15 +523,15 @@ async function main(): Promise<void> {
   // S9 · Dattatray Gaikwad · rotavator · invoice in, ready for the spot inspection (bill ₹98,200 vs quotation ₹96,500).
   {
     const c = comp("ROTAVATOR_6FT_35_40");
-    let a = await throughPresanction("27100000010", c, S, 24, 15);
-    a = await invoiceStep(a, "27100000010", c, S, 4, 98200, "RV6-24-55102");
+    let a = await throughPresanction("F10", c, S, 24, 15);
+    a = await invoiceStep(a, "F10", c, S, 4, 98200, "RV6-24-55102");
   }
 
   // S10 · Kiran Lonkar · thresher · invoice without GSTIN, sent back.
   {
     const c = comp("THRESHER_MULTICROP_35_40");
-    let a = await throughPresanction("27100000011", c, N, 26, 18);
-    a = await invoiceStep(a, "27100000011", c, N, 10, 215000, "MT40-24-11873", { noGstin: true });
+    let a = await throughPresanction("F11", c, N, 26, 18);
+    a = await invoiceStep(a, "F11", c, N, 10, 215000, "MT40-24-11873", { noGstin: true });
     await event(a, "SENT_BACK", ago(8), "OFFICER", {
       from: "SPOT_INSPECTION",
       to: "INVOICE_SENT_BACK",
@@ -504,8 +541,8 @@ async function main(): Promise<void> {
     await setApp(a, { status: "INVOICE_SENT_BACK", stageEnteredAt: ago(8), sendBackCount: 1 });
   }
 
-  async function inspected(a: Application, farmerId: string, c: ComponentSeed, bill: number, serial: string, inspDaysAgo: number): Promise<Application> {
-    const f = farmerOf(farmerId);
+  async function inspected(a: Application, farmerKey: string, c: ComponentSeed, bill: number, serial: string, inspDaysAgo: number): Promise<Application> {
+    const f = farmerOf(farmerKey);
     const gps = VILLAGE_GPS[f.village];
     const at = ago(inspDaysAgo, 4);
     const pos = { lat: gps.lat + 0.0021, lng: gps.lng - 0.0013 };
@@ -531,11 +568,11 @@ async function main(): Promise<void> {
     const sid = await aiSuggestion(a, "INSPECTION", "INVOICE", inv, ago(inspDaysAgo, 5));
     await prisma.aiSuggestion.update({ where: { id: sid }, data: { disposition: "USED" } });
     const visit = fmtDate(at);
-    const reportMr = `दि. ${visit} रोजी लाभार्थी ${f.name}, मु. ${villageLabel(f.village, "mr")}, ता. पुरंदर (गट क्र. ${f.land[0].surveyNo}) यांच्याकडे प्रत्यक्ष भेट दिली. ${c.nameMr} (${c.testedModels[0].maker}, मॉडेल ${c.testedModels[0].model}, अनुक्रमांक ${serial}) लाभार्थ्याकडे प्रत्यक्ष आढळले. मूळ कर देयक पाहिले; देयक रक्कम ₹${bill.toLocaleString("en-IN")} (GST सह) लाभार्थ्याच्या स्वतःच्या बँक खात्यातून NEFT द्वारे दिल्याचे दिसून आले. यंत्रावर लाभार्थी, योजना, वर्ष, MRP व अनुदान कायमस्वरूपी लिहिलेले आहे. यंत्र नवीन व सुस्थितीत असून शेतात वापरात आहे. स्थानासह फोटो घेतला आहे. वरीलप्रमाणे तपासणी करून अनुदान देण्याची शिफारस करण्यात येत आहे.`;
+    const reportMr = `दि. ${visit} रोजी लाभार्थी ${f.name}, मु. ${villageLabel(f.village, "mr")}, ता. ${talukaLabel(talukaOfVillage(f.village) ?? "", "mr")} (गट क्र. ${f.land[0].surveyNo}) यांच्याकडे प्रत्यक्ष भेट दिली. ${c.nameMr} (${c.testedModels[0].maker}, मॉडेल ${c.testedModels[0].model}, अनुक्रमांक ${serial}) लाभार्थ्याकडे प्रत्यक्ष आढळले. मूळ कर देयक पाहिले; देयक रक्कम ₹${bill.toLocaleString("en-IN")} (GST सह) लाभार्थ्याच्या स्वतःच्या बँक खात्यातून NEFT द्वारे दिल्याचे दिसून आले. यंत्रावर लाभार्थी, योजना, वर्ष, MRP व अनुदान कायमस्वरूपी लिहिलेले आहे. यंत्र नवीन व सुस्थितीत असून शेतात वापरात आहे. स्थानासह फोटो घेतला आहे. वरीलप्रमाणे तपासणी करून अनुदान देण्याची शिफारस करण्यात येत आहे.`;
     await prisma.inspection.create({
       data: {
         applicationId: a.id,
-        officerUserId,
+        officerUserId: officerOf(a),
         visitedAt: at,
         checklist: { machinePresent: true, originalBillSeen: true, markingPresent: true, paidFromOwnAccount: true, goodCondition: true },
         serialNumber: serial,
@@ -553,25 +590,25 @@ async function main(): Promise<void> {
   // S11 · Sachin Mehetre · power tiller · inspected yesterday, ready for payment (₹1,74,000 bill, ceiling ₹85,000).
   {
     const c = comp("POWER_TILLER_8HP");
-    let a = await throughPresanction("27100000012", c, S, 34, 25);
-    a = await invoiceStep(a, "27100000012", c, S, 14, 174000, "PT9-24-30871");
-    await inspected(a, "27100000012", c, 174000, "PT9-24-30871", 1);
+    let a = await throughPresanction("F12", c, S, 34, 25);
+    a = await invoiceStep(a, "F12", c, S, 14, 174000, "PT9-24-30871");
+    await inspected(a, "F12", c, 174000, "PT9-24-30871", 1);
   }
 
   // S12 · Shobha Kunjir · cultivator · payment step waiting 5 days (उशीर, target 3).
   {
     const c = comp("CULTIVATOR_9T_35_40");
-    let a = await throughPresanction("27100000013", c, K, 40, 30);
-    a = await invoiceStep(a, "27100000013", c, K, 12, 39000, "SC9-24-07731");
-    await inspected(a, "27100000013", c, 39000, "SC9-24-07731", 5);
+    let a = await throughPresanction("F13", c, K, 40, 30);
+    a = await invoiceStep(a, "F13", c, K, 12, 39000, "SC9-24-07731");
+    await inspected(a, "F13", c, 39000, "SC9-24-07731", 5);
   }
 
   // S13 · Balasaheb Tupe · power sprayer · fund disbursed.
   {
     const c = comp("POWER_SPRAYER_16L");
-    let a = await throughPresanction("27100000014", c, S, 70, 60);
-    a = await invoiceStep(a, "27100000014", c, S, 50, 14800, "PS16-24-99120");
-    a = await inspected(a, "27100000014", c, 14800, "PS16-24-99120", 45);
+    let a = await throughPresanction("F14", c, S, 70, 60);
+    a = await invoiceStep(a, "F14", c, S, 50, 14800, "PS16-24-99120");
+    a = await inspected(a, "F14", c, 14800, "PS16-24-99120", 45);
     const amount = computeSubsidy({ category: "GENERAL", isSmallMarginal: true, gender: "M" }, c, 14800).subsidy;
     await event(a, "PAYMENT_APPROVED", ago(42), "OFFICER", { from: "PAYMENT_RECOMMENDATION", to: "FUND_DISBURSED", data: { amount, billAmount: 14800 } });
     await event(a, "FUND_DISBURSED", ago(42, -1), "SYSTEM", { from: "FUND_DISBURSED", to: "FUND_DISBURSED", data: { amount } });
@@ -581,9 +618,9 @@ async function main(): Promise<void> {
   // S14 · Nitin Darekar · reaper · rejected: same item taken in 2021.
   {
     const c = comp("REAPER_SELF_PROPELLED");
-    await prisma.priorBenefit.create({ data: { farmerId: "27100000015", componentId: c.id, year: 2021 } });
-    const a = await newApp("27100000015", c.id, ago(14));
-    await doc(a, "QUOTATION", await quotation("27100000015", c, K, ago(12)), ago(11));
+    await prisma.priorBenefit.create({ data: { farmerUserId: userIds.get("F15") ?? "", componentId: c.id, year: 2021 } });
+    const a = await newApp("F15", c.id, ago(14));
+    await doc(a, "QUOTATION", await quotation("F15", c, K, ago(12)), ago(11));
     await doc(a, "TEST_REPORT", await testReport(c, 0), ago(11));
     await event(a, "DOCUMENTS_SUBMITTED", ago(11, -1), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "DOCUMENT_SCRUTINY" });
     await event(a, "REJECTED", ago(6), "OFFICER", {
@@ -597,40 +634,73 @@ async function main(): Promise<void> {
 
   // S15 · Asha Bhosale · brush cutter · documents not uploaded in 10 days (SLA cancelled).
   {
-    const a = await newApp("27100000016", "BRUSH_CUTTER", ago(25));
+    const a = await newApp("F16", "BRUSH_CUTTER", ago(25));
     await event(a, "SLA_CANCELLED", ago(15), "SYSTEM", { from: "PENDING_DOCUMENT_UPLOAD", to: "SLA_CANCELLED" });
     await setApp(a, { status: "SLA_CANCELLED", stageEnteredAt: ago(15), holdsSlot: false });
   }
 
   // S16 · Vikas Chavan · seed drill · pre-sanction lapsed (no invoice in 30 days).
   {
-    const a = await throughPresanction("27100000017", comp("SEED_DRILL_9R_35_40"), S, 55, 45);
+    const a = await throughPresanction("F17", comp("SEED_DRILL_9R_35_40"), S, 55, 45);
     await event(a, "PRESANCTION_LAPSED", ago(15), "SYSTEM", { from: "PENDING_INVOICE_UPLOAD", to: "PRESANCTION_LAPSED" });
     await setApp(a, { status: "PRESANCTION_LAPSED", stageEnteredAt: ago(15), holdsSlot: false });
   }
 
   // S17 · Pooja Garud · power sprayer · cancelled by the applicant.
   {
-    const a = await newApp("27100000018", "POWER_SPRAYER_16L", ago(18));
+    const a = await newApp("F18", "POWER_SPRAYER_16L", ago(18));
     await event(a, "CANCELLED_BY_APPLICANT", ago(10), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "CANCELLED_BY_APPLICANT" });
     await setApp(a, { status: "CANCELLED_BY_APPLICANT", stageEnteredAt: ago(10), holdsSlot: false });
   }
 
-  const used = await prisma.application.count({ where: { holdsSlot: true } });
-  await prisma.talukaTarget.create({ data: { taluka: TALUKA.code, year: istYear(NOW), target: 40, used } });
+  // ---------- Baramati taluka (officer.morgaon): target 2, both slots taken, one file waiting ----------
+
+  // S18 · Vitthal Pawar · power sprayer · in document scrutiny (AI not yet run).
+  {
+    const c = comp("POWER_SPRAYER_16L");
+    const a = await newApp("F19", c.id, ago(9));
+    await doc(a, "QUOTATION", await quotation("F19", c, N, ago(8)), ago(3, 2));
+    await doc(a, "TEST_REPORT", await testReport(c, 0), ago(3, 2));
+    await event(a, "DOCUMENTS_SUBMITTED", ago(3, 1), "FARMER", { from: "PENDING_DOCUMENT_UPLOAD", to: "DOCUMENT_SCRUTINY", data: { documents: [{ kind: "QUOTATION", version: 1 }, { kind: "TEST_REPORT", version: 1 }] } });
+    await setApp(a, { status: "DOCUMENT_SCRUTINY", stageEnteredAt: ago(3, 1) });
+  }
+
+  // S19 · Lata Khomne · brush cutter · selected, documents pending.
+  {
+    const a = await newApp("F20", "BRUSH_CUTTER", ago(6));
+    await setApp(a, { status: "PENDING_DOCUMENT_UPLOAD", stageEnteredAt: ago(6), docsDueAt: plus(ago(6), 10) });
+  }
+
+  // S20 · Dnyaneshwar Tawre · power sprayer · applied after the Baramati target filled: waiting list no. 1.
+  {
+    const a = await newApp(WAITLISTED_FARMER, "POWER_SPRAYER_16L", ago(2, 4), false);
+    await event(a, "WAITLISTED", new Date(ago(2, 4).getTime() + 2000), "SYSTEM", { to: "WAITLISTED", data: { waitlistPosition: 1 } });
+  }
+
+  const year = istYear(NOW);
+  const usedIn = (taluka: string) => prisma.application.count({ where: { holdsSlot: true, taluka } });
+  const usedPurandar = await usedIn("PURANDAR");
+  const usedBaramati = await usedIn("BARAMATI");
+  await prisma.talukaTarget.createMany({
+    data: [
+      { taluka: "PURANDAR", year, target: 40, used: usedPurandar },
+      { taluka: "BARAMATI", year, target: usedBaramati, used: usedBaramati },
+    ],
+  });
   await prisma.sequence.createMany({
     data: [
-      { name: `MDBT-${istYear(NOW)}`, value: appSeq },
-      { name: `PS-${istYear(NOW)}`, value: psSeq },
+      { name: appNoSequence(year), value: appSeq },
+      { name: `PS-${year}`, value: psSeq },
     ],
   });
 
   const count = await prisma.application.groupBy({ by: ["status"], _count: true });
   console.log("Applications by status:", Object.fromEntries(count.map((c) => [c.status, c._count])));
-  console.log(`Taluka target ${TALUKA.en} ${istYear(NOW)}: ${used}/40 used`);
-  console.log(`Officer login: ${OFFICER_LOGIN} (password from SEED_OFFICER_PASSWORD)`);
-  console.log(`Demo farmer (no application yet): Sunita Pawar, Aadhaar ${groupAadhaar(demoAadhaar(DEMO_FARMER_ID))}, OTP ${e.DEMO_OTP}`);
-  console.log(`Farmer with the mismatch file: Ramesh Jagtap, Aadhaar ${groupAadhaar(demoAadhaar(MISMATCH_FARMER_ID))}`);
+  console.log(`Taluka targets ${year}: Purandar ${usedPurandar}/40 used, Baramati ${usedBaramati}/${usedBaramati} (full)`);
+  console.log(`Officer logins (password from SEED_OFFICER_PASSWORD): ${OFFICER_LOGIN} (Purandar), ${OFFICER2_LOGIN} (Baramati)`);
+  console.log(`Demo farmer (no application yet): Sunita Pawar, Aadhaar ${groupAadhaar(demoAadhaar(DEMO_FARMER))}, OTP ${e.DEMO_OTP}`);
+  console.log(`Farmer with the mismatch file: Ramesh Jagtap, Aadhaar ${groupAadhaar(demoAadhaar(MISMATCH_FARMER))}`);
+  console.log(`Farmer on the waiting list: Dnyaneshwar Tawre, Aadhaar ${groupAadhaar(demoAadhaar(WAITLISTED_FARMER))}`);
 }
 
 main()

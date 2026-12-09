@@ -113,7 +113,9 @@ export default async function OfficerQueue({ searchParams }: { searchParams: Pro
                       <span>
                         {r.farmerName} · {villageLabel(r.village, locale)}
                       </span>
-                      <span className="font-mono text-xs font-normal text-stone-500">{r.appNo}</span>
+                      <span className="font-mono text-xs font-normal text-stone-500">
+                        {r.appNo} · {r.farmerMobile}
+                      </span>
                     </Link>
                   </td>
                   <td className="px-3 py-3">{locale === "mr" ? r.componentLabelMr : r.componentLabelEn}</td>
@@ -143,7 +145,8 @@ export default async function OfficerQueue({ searchParams }: { searchParams: Pro
                 <span className="text-sm font-semibold text-stone-600">{t("common.days", { count: r.daysInStep })}</span>
               </span>
               <span className="text-sm text-stone-600">
-                {locale === "mr" ? r.componentLabelMr : r.componentLabelEn} · <span className="font-mono">{r.appNo}</span>
+                {locale === "mr" ? r.componentLabelMr : r.componentLabelEn} · <span className="font-mono">{r.appNo}</span> ·{" "}
+                <span className="font-mono">{r.farmerMobile}</span>
               </span>
               <FlagChips flags={r.flags} daysInStep={r.daysInStep} target={target} />
               {waiting ? (

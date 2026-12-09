@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { TALUKA, villageLabel } from "@kya/shared";
+import { talukaLabel, villageLabel } from "@kya/shared";
 import { PrintButton } from "@/components/PrintButton";
 import { PageShell } from "@/components/ui";
 import { currentLocale } from "@/i18n/request";
@@ -18,8 +18,8 @@ export default async function PresanctionLetter({ params }: { params: Promise<{ 
   const locale = await currentLocale();
   const models = app.component.testedModels.map((m) => `${m.maker} ${m.model}`).join(" / ");
   const rows: [string, string][] = [
-    [t("appNo"), app.appNo],
-    [t("beneficiary"), `${app.farmer.name}, ${villageLabel(app.farmer.village, locale)}, ${TALUKA[locale]} (${app.farmer.farmerId})`],
+    [t("beneficiary"), `${app.farmer.name}, ${villageLabel(app.farmer.village, locale)}, ${talukaLabel(app.farmer.taluka, locale)}`],
+    [tc("aadhaarLast4"), app.farmer.aadhaarMasked],
     [t("item"), componentName(app.component, locale)],
     [t("model"), models || "—"],
     [t("indicative"), money(app.indicativeSubsidy)],
@@ -42,6 +42,9 @@ export default async function PresanctionLetter({ params }: { params: Promise<{ 
           <h1 className="text-xl font-bold">{t("title")}</h1>
           <p className="font-mono text-sm">
             {app.presanctionNo} · {fullDate(app.presanctionAt, locale)}
+          </p>
+          <p className="text-lg font-bold">
+            {t("appNo")}: <span className="font-mono">{app.appNo}</span>
           </p>
         </header>
         <dl className="relative grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">

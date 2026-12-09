@@ -1,9 +1,9 @@
-import { istDate, istYear } from "../common/time";
+import { istDate, istYear, istDateTime } from "../common/time";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { AiKind, Application, Prisma } from "@prisma/client";
 import {
   computeSubsidy,
-  TALUKA,
+  talukaLabel,
   villageLabel,
   DocScrutinyResult,
   InspectionInvoiceResult,
@@ -146,7 +146,7 @@ export class AiService {
     const profileFacts = {
       name: farmer.name,
       village: villageLabel(farmer.village, "mr"),
-      taluka: TALUKA.mr,
+      taluka: talukaLabel(farmer.taluka, "mr"),
       category: farmer.category,
       isSmallMarginal: farmer.isSmallMarginal,
       gender: farmer.gender,
@@ -185,7 +185,7 @@ export class AiService {
       const { blocks, record } = await files(kinds);
       if (!record.length) throw new AppError(422, "ai.noDocuments");
       const prior = await this.prisma.priorBenefit.findFirst({
-        where: { farmerId: farmer.farmerId, year: { gt: istYear(new Date()) - PRIOR_BENEFIT_YEARS }, componentId: { in: (await this.sameItemIds(component.itemEn, component.nameEn)) } },
+        where: { farmerUserId: farmer.userId, year: { gt: istYear(new Date()) - PRIOR_BENEFIT_YEARS }, componentId: { in: (await this.sameItemIds(component.itemEn, component.nameEn)) } },
       });
       const facts = {
         today,
@@ -222,12 +222,12 @@ export class AiService {
     if (kind === "INSPECTION" && part === "REPORT") {
       const ins = await this.prisma.inspection.findUnique({ where: { applicationId: app.id } });
       const invoice = await this.latestReady(app.id, "INSPECTION", "INVOICE");
-      const photos = docs.filter((d) => d.kind === "INSPECTION_PHOTO").map((d) => ({ lat: d.lat, lng: d.lng, accuracyM: d.accuracyM, capturedAt: d.capturedAt?.toISOString() }));
+      const photos = docs.filter((d) => d.kind === "INSPECTION_PHOTO").map((d) => ({ lat: d.lat, lng: d.lng, accuracyM: d.accuracyM, capturedAt: d.capturedAt ? istDateTime(d.capturedAt) : null }));
       const yesNo = (v: boolean | null | undefined) => (v === true ? "होय" : v === false ? "नाही" : "उत्तर नाही");
       const cl = (ins?.checklist ?? {}) as Partial<InspectionChecklist>;
       const facts = {
         visitDate: istDate((ins?.visitedAt ?? new Date())),
-        farmer: { name: farmer.name, village: villageLabel(farmer.village, "mr"), taluka: TALUKA.mr, district: "पुणे", landParcels: farmer.landParcels },
+        farmer: { name: farmer.name, village: villageLabel(farmer.village, "mr"), taluka: talukaLabel(farmer.taluka, "mr"), district: "पुणे", landParcels: farmer.landParcels },
         machine: { name: `${component.nameMr} (${component.nameEn})`, hpRange: component.hpRange },
         presanctionNo: app.presanctionNo,
         presanctionIssuedOn: app.presanctionAt ? istDate(app.presanctionAt) : null,
@@ -264,7 +264,7 @@ export class AiService {
     const facts = {
       application: { ...applicationFacts, presanctionNo: app.presanctionNo, sendBackCount: app.sendBackCount },
       farmer: profileFacts,
-      history: events.map((e) => ({ at: e.at.toISOString().slice(0, 16), type: e.type, by: e.actorRole, reason: e.reasonMr })),
+      history: events.map((e) => ({ at: istDateTime(e.at), type: e.type, by: e.actorRole, reason: e.reasonMr })),
       step1DocumentCheck: step1?.output ?? null,
       step2InvoiceCheck: invoice?.output ?? null,
       inspection: ins

@@ -11,6 +11,17 @@ import { componentName } from "@/lib/labels";
 
 const ACTION_STATUSES = new Set(["PENDING_DOCUMENT_UPLOAD", "DOCUMENTS_SENT_BACK", "PENDING_INVOICE_UPLOAD", "INVOICE_SENT_BACK"]);
 
+/** The application number is the one reference the farmer and the officer share. */
+function AppNoBox({ appNo, label, hint }: { appNo: string; label: string; hint: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-lg border border-stone-200 bg-white px-3 py-2">
+      <span className="text-sm text-stone-600">{label}</span>
+      <span className="font-mono text-lg font-bold tracking-wide text-stone-900">{appNo}</span>
+      <span className="text-sm text-stone-600">{hint}</span>
+    </div>
+  );
+}
+
 async function AppCard({ app, locale }: { app: AppCardDto; locale: Locale }) {
   const t = await getTranslations("farmerHome");
   const tone = app.status === "FUND_DISBURSED" ? "green" : ACTION_STATUSES.has(app.status) ? "amber" : app.status === "REJECTED" ? "red" : "default";
@@ -21,10 +32,10 @@ async function AppCard({ app, locale }: { app: AppCardDto; locale: Locale }) {
           <Link href={`/farmer/applications/${app.id}`} className="text-lg font-bold text-stone-900 hover:underline">
             {componentName(app.component, locale)}
           </Link>
-          <span className="font-mono text-sm text-stone-600">{app.appNo}</span>
         </div>
         <StatusChip status={app.status} />
       </div>
+      <AppNoBox appNo={app.appNo} label={t("appNoLabel")} hint={t("tellOfficer")} />
       <p className="text-base text-stone-800">{t(`need.${app.status}`)}</p>
       {app.status === "WAITLISTED" && app.waitlistPosition ? <p className="text-sm font-semibold">{t("waitlistPos", { pos: app.waitlistPosition })}</p> : null}
       {(app.status === "REJECTED" || app.status === "DOCUMENTS_SENT_BACK" || app.status === "INVOICE_SENT_BACK") && app.lastReasonMr ? (

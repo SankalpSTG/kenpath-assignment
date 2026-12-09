@@ -22,6 +22,8 @@ import {
   type SendBackInfo,
   type Status,
   type SubmitInput,
+  appNoSequence,
+  formatAppNo,
 } from "@kya/shared";
 import type { SessionUser } from "../common/auth";
 import { AppError } from "../common/errors";
@@ -74,7 +76,7 @@ export class ApplicationsService {
     const sinceYear = istYear(now) - PRIOR_BENEFIT_YEARS;
     const sameItem = await this.prisma.component.findMany({ where: { itemEn: component.itemEn, nameEn: component.nameEn }, select: { id: true } });
     const prior = await this.prisma.priorBenefit.findFirst({
-      where: { farmerId: farmer.farmerId, componentId: { in: sameItem.map((c) => c.id) }, year: { gt: sinceYear } },
+      where: { farmerUserId: user.sub, componentId: { in: sameItem.map((c) => c.id) }, year: { gt: sinceYear } },
     });
     const disbursed = await this.prisma.application.findFirst({
       where: { farmerUserId: user.sub, componentId: { in: sameItem.map((c) => c.id) }, status: "FUND_DISBURSED", appliedAt: { gt: new Date(now.getTime() - PRIOR_BENEFIT_YEARS * 365 * DAY_MS) } },
@@ -89,8 +91,8 @@ export class ApplicationsService {
           where: { farmerUserId: user.sub, componentId: component.id, status: { notIn: [...TERMINAL_STATUSES] } },
         });
         if (dup) throw new AppError(409, "apply.duplicate");
-        const seq = await nextSequence(tx, `MDBT-${istYear(now)}`);
-        const appNo = `MDBT-${istYear(now)}-${String(seq).padStart(6, "0")}`;
+        const year = istYear(now);
+        const appNo = formatAppNo(year, await nextSequence(tx, appNoSequence(year)));
         const app = await tx.application.create({
           data: {
             appNo,

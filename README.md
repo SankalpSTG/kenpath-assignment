@@ -2,17 +2,36 @@
 
 A Marathi-first workflow app for the **MahaDBT farm machinery subsidy** in Maharashtra. Farmers apply and upload documents; the village-level agriculture field officer (**सहाय्यक कृषी अधिकारी**) scrutinises the file, does the spot inspection on a phone and recommends payment. Claude assists at every officer step, and the officer always makes the final call.
 
-> Kenpath take-home · Full Stack Engineer · Built for Purandar taluka, Pune district
+> Kenpath take-home · Full Stack Engineer · Built for Purandar taluka, Pune district · Changes from the PRD and developer docs: [docs/SPEC_CHANGES.md](docs/SPEC_CHANGES.md)
 
 | | |
 |---|---|
-| **Live app** | _LIVE_URL_ |
-| **Officer login** | User ID `officer.saswad` · Password `Saswad@2026` |
-| **Demo farmer (no application yet)** | Farmer ID `27100000001` (Sunita Pawar) · OTP `123456` |
-| **Farmer with the seeded mismatch file** | Farmer ID `27100000002` (Ramesh Jagtap) · OTP `123456` |
-| **Sample documents to upload** | `/samples` on the live app (quotation, test report, RC, invoice; all stamped "नमुना / SAMPLE") |
+| **Live app** | Not deployed yet: run it locally (section 6). The URL goes here after deployment. |
+| **Officer login** | User ID `officer.saswad` · Password `Saswad@2026` (सासवड मंडळ, Purandar: 17 seeded files) |
+| **Second officer** | User ID `officer.morgaon` · Password `Saswad@2026` (मोरगाव मंडळ, Baramati: cannot see Purandar files, and vice versa) |
+| **Demo farmer (no application yet)** | Aadhaar `2345 6700 0019` (Sunita Pawar) · OTP `123456` |
+| **Farmer with the seeded mismatch file** | Aadhaar `2345 6700 0026` (Ramesh Jagtap) · OTP `123456` |
+| **Farmer on the waiting list** | Aadhaar `2345 6700 0214` (Dnyaneshwar Tawre, Baramati) · OTP `123456` |
+| **Sample documents to upload** | `/samples` (quotation, test report, RC, invoice; all stamped "नमुना / SAMPLE") |
+
+The Aadhaar numbers are fictional; they pass the Aadhaar checksum but belong to no one. Application numbers look like `KYA-2026-000001`: that number is what the farmer and the officer use to refer to a file.
 
 The UI is Marathi by default. Use **EN** in the header to switch to English, and **मराठी** to switch back.
+
+### Screenshots (Marathi mode)
+
+| | |
+|---|---|
+| ![Login: Aadhaar + OTP](docs/screenshots/01-login.jpg) | ![Officer queue: counts per step, flags, search by application no. / name / mobile](docs/screenshots/04-officer-queue.jpg) |
+| Login: Aadhaar + OTP | Officer queue: counts per step, flags, search by application no., name or mobile |
+| ![Step 1: Claude finds the RV-6 / RV-6X mismatch](docs/screenshots/05-step1-ai-scrutiny.jpg) | ![Step 3: subsidy calculated by code, AI summary](docs/screenshots/06-step3-payment.jpg) |
+| Step 1: Claude finds the RV-6 / RV-6X mismatch and suggests sending back | Step 3: the subsidy is calculated by code; Claude summarises the file |
+| ![Farmer home: application number to quote to the officer](docs/screenshots/02-farmer-home.jpg) | ![Pre-sanction letter (demo)](docs/screenshots/03-presanction-letter.jpg) |
+| Farmer home: the application number to quote to the officer | Printable pre-sanction letter, marked demo |
+
+<img src="docs/screenshots/07-step2-inspection-phone.jpg" alt="Step 2: spot inspection on a phone" width="280">
+
+Step 2 on a phone: spot inspection with the AI invoice check.
 
 ---
 
@@ -45,7 +64,7 @@ Apply → Selected (FCFS within taluka target) → Upload documents ⇄ STEP 1 D
 
 | # | Who | Status | What happens in the app |
 |---|---|---|---|
-| 1 | Farmer | — | Sign up (stands in for AgriStack) and log in with Farmer ID + OTP. Apply using the 7 MahaDBT fields through cascading selects. The indicative subsidy is shown live, and the fee is simulated. |
+| 1 | Farmer | — | Sign up (stands in for AgriStack) and log in with **Aadhaar + OTP** (the PRD said Farmer ID; farmers know their Aadhaar, not a system ID). One Aadhaar = one account; only a keyed hash and the last 4 digits are stored. Apply using the 7 MahaDBT fields through cascading selects. The indicative subsidy is shown live, and the fee is simulated. |
 | 2 | System | `WAITLISTED` → `PENDING_DOCUMENT_UPLOAD` | First come, first served against the taluka target, in the same transaction. A slot freed by a reject, cancel or lapse selects the oldest waitlisted file. |
 | 3 | Farmer | `PENDING_DOCUMENT_UPLOAD` | Upload the quotation, test report and tractor RC (for tractor-drawn items) within 10 days. Photos are compressed in the browser and sent straight to Cloud Storage. |
 | 4 | **Officer · Step 1** | `DOCUMENT_SCRUTINY` | **Claude reads the documents** and returns a checklist with evidence, a suggested action and a drafted Marathi reason. The officer forwards (pre-sanction issued), sends back (ticking the documents to redo) or rejects. |
@@ -124,11 +143,11 @@ Browser (phone/desktop) ──HTTPS──▶ web: Next.js 16 on Cloud Run ──
 - **Money and dates.** Integer rupees and en-IN grouping. Dates are stored in UTC and shown in Asia/Kolkata. Digits are Latin in both languages, so IDs and amounts stay copyable.
 - **Language.** next-intl reads the locale from a `lang` cookie (default `mr`). `mr.json` and `en.json` have identical keys. Labels are Marathi; values the user types (names, mobile, IDs, survey and serial numbers) are typed in English, one field each. AI text is Marathi because the farmer reads the reasons.
 - **Configuration.** Every environment variable is validated with zod at boot, and a missing value stops the process with a clear message.
-- **Styling rules.** Tailwind with no margins anywhere (flex/grid `gap` and spacer elements instead), symmetric padding only, `cursor-pointer` on every clickable element, one footer in the app shell, and 44 px touch targets. Every officer screen works at 360 px.
+- **Styling rules.** Tailwind with no margins anywhere (flex/grid `gap` and spacer elements instead), symmetric padding only, `cursor-pointer` on every clickable element, one footer in the app shell (the login page has its own one-line footer), and 44 px touch targets. Every officer screen works at 360 px.
 
 **Simplified on purpose (v1).** Each stage has one officer desk; the taluka officer's second sign-off is a documented next step. AgriStack, Aadhaar e-KYC, OTP SMS, fee payment and DBT are simulated. Ceilings and tested models are seeded master data (fictional makers, illustrative ceilings). There is no offline mode or SMS yet.
 
-**Seed coverage.** The seed has a file in every status except `WAITLISTED`. A file is waitlisted only while the taluka's yearly target is full, and filling it would also waitlist the demo farmer's first application. To see the waitlist, lower the target (`UPDATE "TalukaTarget" SET target = used`) and apply as a new farmer; raising it again and running the deadline job selects the earliest waitlisted file.
+**Seed coverage.** 20 files cover every status. 17 are in Purandar taluka (officer.saswad). Three are in Baramati taluka (officer.morgaon), whose yearly target is full, so one of them is on the waiting list while the Purandar demo farmer is still selected at once.
 
 ## 6. Run it locally
 
@@ -141,7 +160,7 @@ cp apps/api/.env.example apps/api/.env     # set ANTHROPIC_API_KEY; STORAGE_DRIV
 cp apps/web/.env.example apps/web/.env     # API_URL=http://localhost:4000/api
 pnpm --filter @kya/shared build
 pnpm --filter api exec prisma migrate deploy
-pnpm --filter api seed                     # resets and seeds Purandar taluka; prints the demo logins
+pnpm --filter api seed                     # resets the database, seeds both circles, prints the demo logins
 pnpm dev                                   # api :4000 (PORT in apps/api/.env), web :3000
 ```
 
@@ -160,8 +179,8 @@ The script is idempotent. It creates the APIs, the registry, the database, the b
 ```
 apps/web        Next.js (App Router) — pages, server actions, lib/api (server-only client), messages/mr.json + en.json
 apps/api        NestJS — auth, applications, workflow (state machine), uploads, officer queue, ai, deadlines, events
-                prisma/schema.prisma + migrations · src/seed (Purandar seed, sample document renderer)
+                prisma/schema.prisma + migrations · src/seed (demo seed) · src/samples (sample document renderer)
 packages/shared enums, transition table, zod schemas, AI schemas, subsidy formula, API types
 infra/          deploy.sh (gcloud), cors.json
-docs/           PRD, developer documentation, VIDEO_SCRIPT.md, screenshots
+docs/           PRD, developer documentation, SPEC_CHANGES.md, VIDEO_SCRIPT.md, screenshots/
 ```

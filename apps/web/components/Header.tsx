@@ -16,7 +16,7 @@ export async function Header() {
   const subtitle = me
     ? me.role === "OFFICER"
       ? `${locale === "mr" ? me.officer.designationMr : me.officer.designationEn} · ${locale === "mr" ? me.officer.circleMr : me.officer.circleEn}`
-      : `${me.farmerId} · ${villageLabel(me.farmer.village, locale)}`
+      : villageLabel(me.farmer.village, locale)
     : t("appTagline");
 
   return (

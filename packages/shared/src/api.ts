@@ -219,8 +219,6 @@ export type QueueQuery = z.infer<typeof QueueQuery>;
 // ---------- response DTOs ----------
 
 export interface FarmerProfileDto {
-  /** AgriStack Farmer ID: internal, shown to officers only. Farmers log in with Aadhaar. */
-  farmerId: string;
   /** "XXXX XXXX 1234" — the full Aadhaar number is never stored. */
   aadhaarMasked: string;
   name: string;
@@ -247,7 +245,7 @@ export interface OfficerProfileDto {
 }
 
 export type MeDto =
-  | { role: "FARMER"; userId: string; name: string; farmerId: string; farmer: FarmerProfileDto }
+  | { role: "FARMER"; userId: string; name: string; farmer: FarmerProfileDto }
   | { role: "OFFICER"; userId: string; name: string; officer: OfficerProfileDto };
 
 export interface TestedModel {
@@ -418,6 +416,7 @@ export interface QueueRowDto {
   id: string;
   appNo: string;
   farmerName: string;
+  farmerMobile: string;
   village: string;
   componentLabelMr: string;
   componentLabelEn: string;

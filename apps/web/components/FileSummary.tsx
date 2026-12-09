@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { CATEGORY_LABELS, GENDER_LABELS, type ApplicationDetailDto } from "@kya/shared";
+import { CATEGORY_LABELS, GENDER_LABELS, talukaLabel, villageLabel, type ApplicationDetailDto } from "@kya/shared";
 import { currentLocale } from "@/i18n/request";
 import { money } from "@/lib/format";
 import { componentPath } from "@/lib/labels";
@@ -16,7 +16,10 @@ export async function FileSummary({ app }: { app: ApplicationDetailDto }) {
       <div className="flex flex-col gap-1">
         <h3 className="text-sm font-semibold text-stone-500">{t("officerFile.farmerSection")}</h3>
         <p className="font-semibold">
-          {f.name} · <span className="font-mono">{f.farmerId}</span> · {f.mobile}
+          {f.name} · {villageLabel(f.village, locale)}, {talukaLabel(f.taluka, locale)} · <span className="font-mono">{f.mobile}</span>
+        </p>
+        <p className="text-sm text-stone-700">
+          {t("common.aadhaarLast4")}: <span className="font-mono">{f.aadhaarMasked}</span>
         </p>
         <p className="text-sm text-stone-700">
           {CATEGORY_LABELS[f.category][locale]} · {GENDER_LABELS[f.gender][locale]} · {f.isSmallMarginal ? t("common.smallMarginal") : t("common.notSmallMarginal")} ·{" "}

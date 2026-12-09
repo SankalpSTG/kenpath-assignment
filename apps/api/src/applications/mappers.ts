@@ -40,7 +40,6 @@ export function componentDto(c: Component): ComponentDto {
 export function farmerDto(f: FarmerProfile): FarmerProfileDto {
   const parcels = f.landParcels as unknown as LandParcel[];
   return {
-    farmerId: f.farmerId,
     name: f.name,
     mobile: f.mobile,
     gender: f.gender as "F" | "M" | "O",

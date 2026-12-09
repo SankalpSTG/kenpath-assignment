@@ -4,7 +4,7 @@ What the V0 build adds to, changes in, or leaves out of the two spec documents:
 `docs/kenpath-prd.pdf` (PRD v3) and `docs/kenpath-dev-docs.pdf` (Developer Documentation).
 Anything not listed here is built as the spec says.
 
-V0 status, 9 Dec 2026: runs locally only. It is not deployed to GCP yet; Sankalp decided to test locally first.
+V0 status, 9 Dec 2026: complete and verified locally. It is not deployed to GCP yet: Sankalp decided to test locally first.
 
 ---
 
@@ -35,17 +35,28 @@ V0 status, 9 Dec 2026: runs locally only. It is not deployed to GCP yet; Sankalp
 - Demo logins (fictional numbers), OTP `123456`:
   - Sunita Pawar (no application yet): **2345 6700 0019**
   - Ramesh Jagtap (mismatch file): **2345 6700 0026**
+  - Dnyaneshwar Tawre (waiting list, Baramati): **2345 6700 0214**
 
-## 2. Farmer ID removed as a concept (decided; partly built)
+## 2. No Farmer ID: the application number is the shared reference
 
-**Decided:**
+**Spec** (PRD §4, §5; Dev doc B1, B2, B5, B8, C1): an 11-digit Farmer ID identifies the farmer. It is field 1 of 7 on the apply form, shown on the officer file and on the pre-sanction letter, and keys `PriorBenefit`.
 
-- The Farmer ID is only a database key and is never shown to anyone.
-- The **application number** is the one reference the farmer and the officer share.
-- People are referenced by **name, village and mobile**.
-- Officer screens show the Aadhaar last 4, labelled "आधार (शेवटचे ४ अंक)".
+**V0:**
 
-**In V0:** see §11. The Farmer ID still exists and is still shown on some screens.
+- **No Farmer ID exists.** The `FarmerProfile.farmerId` column is dropped. `PriorBenefit` is keyed by the farmer's user id (`farmerUserId`). No screen, API response or AI prompt carries a farmer identifier other than the name.
+- **The application number is the one reference** the farmer and the officer share. Its format is **`KYA-YYYY-NNNNNN`** (Krishi Yantra Anudan), not `MDBT-YYYY-NNNNNN`. It's shown:
+  - Prominently on the farmer's home card, with "अधिकाऱ्यांशी बोलताना हा क्रमांक सांगा".
+  - On the apply confirmation and the farmer's file page.
+  - In the pre-sanction letter heading.
+- **People are referenced by name, village and mobile.**
+  - The officer queue shows the farmer's name and village, plus the application number and mobile on every row.
+  - The queue search finds files by **application number, name or mobile**.
+- **Aadhaar last 4 digits, labelled "आधार (शेवटचे ४ अंक)"**, appear on:
+  - The officer file and inspection pages.
+  - The pre-sanction letter.
+  - The farmer's own apply profile box.
+- **Apply field 1 of 7** is the logged-in farmer's account (they no longer type or see an ID), so the farmer fills 6 fields.
+- **Farmer header:** "name · village".
 
 ## 3. Login page design
 
@@ -95,6 +106,16 @@ Not in the spec.
 - If a taluka has no target row for the current year, one is created automatically with the same target as the most recent year, `used = 0` (`INSERT … SELECT … ON CONFLICT DO NOTHING`).
 - The hourly deadline job also selects waitlisted files whenever the target has room, for example after it is raised.
 
+## 6a. A second circle and taluka in the seed
+
+**Spec** (PRD §7 #2, Dev doc C5): seed data in one real taluka. One officer, `officer.saswad`, covering all six villages.
+
+**V0 adds:** a second circle in **Baramati** taluka (Pune), with three villages (मोरगाव, सुपे, लोणी भापकर) and its own officer, **`officer.morgaon`** (same demo password).
+
+- **Jurisdiction is visible.** Each officer sees only the files from their own villages. Opening the other circle's file returns the full 404 page.
+- **The waiting list is visible.** Baramati's yearly target is full (2 of 2), so its third file is `WAITLISTED` (position 1). Purandar's target (40) still has room, so the reviewer's own first application is selected at once.
+- **Villages map to talukas** in `packages/shared` (`VILLAGES[].taluka`, `talukaOfVillage`, `talukaLabel`). Sign-up derives the farmer's taluka from the chosen village. The single `TALUKA` constant is gone.
+
 ## 7. Web → api security and storage in local runs
 
 - **Private api** (addition). On Cloud Run the api accepts only the web service's Google ID token. The web fetches it from the metadata server for the new env var `API_AUDIENCE`. The spec only said the browser never calls the api.
@@ -120,13 +141,15 @@ Changes against Dev doc C6:
 
 Changes against Dev doc C1:
 
-- `FarmerProfile`: adds `aadhaarHash @unique` and `aadhaarLast4`. `farmerId` is still there in V0 (see §11).
+- `FarmerProfile`: adds `aadhaarHash @unique` and `aadhaarLast4`; **drops `farmerId`**.
+- `PriorBenefit`: `farmerId` is replaced by `farmerUserId`.
 - `Application`: adds `taluka`, `holdsSlot`, `slotYear`.
 - New table `Sequence(name, value)` for the application and pre-sanction number sequences.
 - Migrations:
   - `20261208151658_init`
   - `20261208170921_slot_year`
   - `20261208180000_aadhaar_login`, written by hand: it backfills existing rows so the NOT NULL columns could be added.
+  - `20261209090000_drop_farmer_id`, written by hand: it moves `PriorBenefit` to `farmerUserId`, then drops both `farmerId` columns.
 
 ## 10. Smaller changes
 
@@ -134,22 +157,16 @@ Changes against Dev doc C1:
 - **Subsidy rates:** 50% and 40% are named constants in `packages/shared` (`PRIORITY_RATE_PERCENT`, `GENERAL_RATE_PERCENT`). The rule itself is as in B10.
 - **Master data:** the power tiller is labelled "रोटरीसह पॉवर टिलर / Power tiller with rotary", with HP range "8 HP+". Ceilings stay illustrative, as the spec allows.
 - **Seed data:**
-  - 17 files instead of "about 15".
-  - Every status is covered **except `WAITLISTED`**. A file is waitlisted only while the taluka target is full, and a full target would also waitlist the reviewer's first application. The README explains how to see the waitlist.
+  - 20 files instead of "about 15": 17 in Purandar and 3 in Baramati (§6a).
+  - **All 13 statuses are covered**, including `WAITLISTED`.
   - Document images are rendered by code at seed time (the same renderer as §4) instead of stored PNGs in `prisma/seed-assets/`.
 - **Farmer privacy:** the farmer's file view doesn't include the AI-extracted quotation price (internal AI output, Dev doc A4). Officers see it.
+- **AI facts use India time.** Photo capture times and event times sent to Claude are formatted as IST (`YYYY-MM-DD HH:MM IST`), so the dates it quotes match what the officer sees.
+- **README screenshots** are in `docs/screenshots/`.
 
-## 11. Known gaps in V0 (decided, not yet built)
+## 11. Not done in V0
 
-- The **Farmer ID is still shown** in a few places: the farmer header ("Sunita Pawar · 27100000001 · Saswad"), the apply page profile box, the pre-sanction letter and the officer file. The `farmerId` column and the `PriorBenefit.farmerId` key also still exist.
-- **Application numbers are still `MDBT-YYYY-NNNNNN`.** The agreed format is **`KYA-YYYY-NNNNNN`**.
-- Not built yet:
-  - On the farmer home card, the application number shown prominently with "अधिकाऱ्यांना हा क्रमांक सांगा".
-  - Officer queue search by mobile. It searches by name and application number today.
-  - The labelled Aadhaar last 4 on the officer file and inspection pages.
-- **README and `docs/VIDEO_SCRIPT.md`** still describe Farmer ID logins (27100000001 / 27100000002), and the README still has the `_LIVE_URL_` placeholder.
-- **Only one officer** (`officer.saswad`) is seeded, so no one can log in to see that one officer can't open another circle's files. The api does enforce it (404).
-- **Not deployed to GCP.** PRD §7 and §11 expect the acceptance checks on the live URL.
+- **Deployment to GCP.** PRD §7 and §11 expect the acceptance checks on the live URL. `infra/deploy.sh` is ready, including the `AADHAAR_HASH_KEY` secret. It waits only on Sankalp's go-ahead. Until then the README's live-app row says to run locally.
 
 ## 12. Unchanged locked decisions (PRD §2)
 

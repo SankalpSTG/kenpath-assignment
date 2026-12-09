@@ -64,7 +64,9 @@ export default async function FarmerApplicationPage({ params }: { params: Promis
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">{componentName(app.component, locale)}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm text-stone-600">{app.appNo}</span>
+          <span className="font-mono text-base font-bold text-stone-900">
+            {t("farmerHome.appNoLabel")}: {app.appNo}
+          </span>
           <StatusChip status={s} />
         </div>
       </div>

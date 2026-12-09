@@ -28,8 +28,6 @@ export function proxy(req: NextRequest): NextResponse {
   const signedIn = !!claims && !expired;
 
   const isAuthPage = pathname === "/login" || pathname === "/signup";
-
-
   const isFarmer = pathname === "/farmer" || pathname.startsWith("/farmer/");
   const isOfficer = pathname === "/officer" || pathname.startsWith("/officer/");
 

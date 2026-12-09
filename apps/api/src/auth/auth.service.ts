@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { DISTRICT, maskAadhaar, maskMobile, TALUKA, VILLAGES, type MeDto, type OfficerLoginInput, type OtpVerifyInput, type SignupInput, type SignupResponse, type LandParcel } from "@kya/shared";
+import { DISTRICT, maskAadhaar, maskMobile, talukaOfVillage, type MeDto, type OfficerLoginInput, type OtpVerifyInput, type SignupInput, type SignupResponse, type LandParcel } from "@kya/shared";
 import bcrypt from "bcryptjs";
 import { randomInt } from "node:crypto";
 import { env } from "../common/env";
@@ -24,37 +24,31 @@ export class AuthService {
     if (await this.prisma.farmerProfile.findUnique({ where: { aadhaarHash: hash } })) throw new AppError(409, "auth.aadhaarTaken");
     const taken = await this.prisma.farmerProfile.findUnique({ where: { mobile: input.mobile } });
     if (taken) throw new AppError(409, "auth.mobileTaken");
-    if (!VILLAGES.some((v) => v.code === input.village)) throw new AppError(400, "validation.invalid");
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const farmerId = `27${String(randomInt(0, 1_000_000_000)).padStart(9, "0")}`;
-      const exists = await this.prisma.farmerProfile.findUnique({ where: { farmerId } });
-      if (exists) continue;
-      await this.prisma.user.create({
-        data: {
-          role: "FARMER",
-          farmer: {
-            create: {
-              farmerId,
-              aadhaarHash: hash,
-              aadhaarLast4: aadhaarLast4(input.aadhaar),
-              name: input.name,
-              mobile: input.mobile,
-              gender: input.gender,
-              category: input.category,
-              isSmallMarginal: input.isSmallMarginal,
-              ownsTractor: input.ownsTractor,
-              village: input.village,
-              taluka: TALUKA.code,
-              district: DISTRICT.code,
-              bankMasked: `XXXXXXXX${String(randomInt(1000, 10000))}`,
-              landParcels: input.landParcels,
-            },
+    const taluka = talukaOfVillage(input.village);
+    if (!taluka) throw new AppError(400, "validation.invalid");
+    await this.prisma.user.create({
+      data: {
+        role: "FARMER",
+        farmer: {
+          create: {
+            aadhaarHash: hash,
+            aadhaarLast4: aadhaarLast4(input.aadhaar),
+            name: input.name,
+            mobile: input.mobile,
+            gender: input.gender,
+            category: input.category,
+            isSmallMarginal: input.isSmallMarginal,
+            ownsTractor: input.ownsTractor,
+            village: input.village,
+            taluka,
+            district: DISTRICT.code,
+            bankMasked: `XXXXXXXX${String(randomInt(1000, 10000))}`,
+            landParcels: input.landParcels,
           },
         },
-      });
-      return { registered: true };
-    }
-    throw new AppError(500, "common.internal");
+      },
+    });
+    return { registered: true };
   }
 
   /** Returns the masked Aadhaar-linked mobile the OTP "went" to. */
@@ -100,9 +94,7 @@ export class AuthService {
         role: "FARMER",
         userId: u.id,
         name: f.name,
-        farmerId: f.farmerId,
         farmer: {
-          farmerId: f.farmerId,
           aadhaarMasked: maskAadhaar(f.aadhaarLast4),
           name: f.name,
           mobile: f.mobile,

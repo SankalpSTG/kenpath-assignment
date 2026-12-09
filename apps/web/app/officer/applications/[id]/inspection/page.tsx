@@ -31,8 +31,13 @@ export default async function InspectionPage({ params }: { params: Promise<{ id:
         <p className="text-base">
           <span className="font-semibold">{app.farmer.name}</span> · {villageLabel(app.farmer.village, locale)} · {t("officerFile.survey", { no: survey })}
           <br />
+          <span className="text-sm text-stone-700">
+            {t("common.mobile")}: <span className="font-mono">{app.farmer.mobile}</span> · {t("common.aadhaarLast4")}:{" "}
+            <span className="font-mono">{app.farmer.aadhaarMasked}</span>
+          </span>
+          <br />
           <span className="text-sm text-stone-600">
-            {componentName(app.component, locale)} · <span className="font-mono">{app.presanctionNo}</span>
+            {componentName(app.component, locale)} · <span className="font-mono">{app.appNo}</span> · <span className="font-mono">{app.presanctionNo}</span>
           </span>
         </p>
         <InspectionForm

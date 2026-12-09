@@ -72,6 +72,7 @@ export class OfficerService {
         id: a.id,
         appNo: a.appNo,
         farmerName: f?.name ?? "",
+        farmerMobile: f?.mobile ?? "",
         village: f?.village ?? "",
         componentLabelMr: c ? `${c.nameMr}${c.hpRange ? ` · ${c.hpRange}` : ""}` : "",
         componentLabelEn: c ? `${c.nameEn}${c.hpRange ? ` · ${c.hpRange}` : ""}` : "",
@@ -112,8 +113,15 @@ export class OfficerService {
     rows = q.tab === "WAITING_ON_FARMER" ? rows.filter((r) => WAITING_ON_FARMER_STATUSES.includes(r.status)) : rows.filter((r) => r.status === q.tab);
     if (q.village) rows = rows.filter((r) => r.village === q.village);
     if (q.q) {
+      // Officers find a file by application number, farmer name or mobile.
       const needle = q.q.trim().toLowerCase();
-      rows = rows.filter((r) => r.farmerName.toLowerCase().includes(needle) || r.appNo.toLowerCase().includes(needle));
+      const digits = needle.replace(/\D/g, "");
+      rows = rows.filter(
+        (r) =>
+          r.farmerName.toLowerCase().includes(needle) ||
+          r.appNo.toLowerCase().includes(needle) ||
+          (digits.length >= 3 && (r.farmerMobile.includes(digits) || r.appNo.replace(/\D/g, "").includes(digits))),
+      );
     }
     if (q.tab === "WAITING_ON_FARMER") {
       return rows.sort((a, b) => (a.dueAt ?? "9999").localeCompare(b.dueAt ?? "9999"));

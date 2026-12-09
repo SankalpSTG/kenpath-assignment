@@ -40,21 +40,48 @@ export interface Labelled {
   en: string;
 }
 
-/** Seeded area: one real taluka (Purandar, Pune district). */
-export const TALUKA: Labelled = { code: "PURANDAR", mr: "पुरंदर", en: "Purandar" };
+/**
+ * Seeded area, Pune district: Purandar taluka (the main demo, officer.saswad) and three villages of
+ * Baramati taluka (officer.morgaon), whose yearly target is full so the waiting list can be seen.
+ */
+/** Application number: KYA-YYYY-NNNNNN, the one reference the farmer and the officer share. */
+export const APP_NO_PREFIX = "KYA";
+export const appNoSequence = (year: number): string => `${APP_NO_PREFIX}-${year}`;
+export const formatAppNo = (year: number, seq: number): string => `${APP_NO_PREFIX}-${year}-${String(seq).padStart(6, "0")}`;
+
 export const DISTRICT: Labelled = { code: "PUNE", mr: "पुणे", en: "Pune" };
-export const VILLAGES: readonly Labelled[] = [
-  { code: "SASWAD", mr: "सासवड", en: "Saswad" },
-  { code: "JEJURI", mr: "जेजुरी", en: "Jejuri" },
-  { code: "WALHE", mr: "वाल्हे", en: "Walhe" },
-  { code: "NIRA", mr: "नीरा", en: "Nira" },
-  { code: "PISARVE", mr: "पिसर्वे", en: "Pisarve" },
-  { code: "KODIT", mr: "कोडीत", en: "Kodit" },
+export const TALUKAS: readonly Labelled[] = [
+  { code: "PURANDAR", mr: "पुरंदर", en: "Purandar" },
+  { code: "BARAMATI", mr: "बारामती", en: "Baramati" },
+];
+export interface Village extends Labelled {
+  taluka: string;
+}
+export const VILLAGES: readonly Village[] = [
+  { code: "SASWAD", mr: "सासवड", en: "Saswad", taluka: "PURANDAR" },
+  { code: "JEJURI", mr: "जेजुरी", en: "Jejuri", taluka: "PURANDAR" },
+  { code: "WALHE", mr: "वाल्हे", en: "Walhe", taluka: "PURANDAR" },
+  { code: "NIRA", mr: "नीरा", en: "Nira", taluka: "PURANDAR" },
+  { code: "PISARVE", mr: "पिसर्वे", en: "Pisarve", taluka: "PURANDAR" },
+  { code: "KODIT", mr: "कोडीत", en: "Kodit", taluka: "PURANDAR" },
+  { code: "MORGAON", mr: "मोरगाव", en: "Morgaon", taluka: "BARAMATI" },
+  { code: "SUPE", mr: "सुपे", en: "Supe", taluka: "BARAMATI" },
+  { code: "LONI_BHAPKAR", mr: "लोणी भापकर", en: "Loni Bhapkar", taluka: "BARAMATI" },
 ];
 
 export function villageLabel(code: string, locale: "mr" | "en"): string {
   const v = VILLAGES.find((x) => x.code === code);
   return v ? v[locale] : code;
+}
+
+/** Taluka code of a village (sign-up derives the farmer's taluka from it). */
+export function talukaOfVillage(villageCode: string): string | null {
+  return VILLAGES.find((v) => v.code === villageCode)?.taluka ?? null;
+}
+
+export function talukaLabel(code: string, locale: "mr" | "en"): string {
+  const t = TALUKAS.find((x) => x.code === code);
+  return t ? t[locale] : code;
 }
 
 export const CATEGORY_LABELS: Record<Category, { mr: string; en: string }> = {

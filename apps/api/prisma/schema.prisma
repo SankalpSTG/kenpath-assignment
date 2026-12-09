@@ -66,7 +66,6 @@ model User {
 model FarmerProfile {
   userId          String   @id
   user            User     @relation(fields: [userId], references: [id])
-  farmerId        String   @unique
   /// HMAC-SHA256 of the Aadhaar number (AADHAAR_HASH_KEY). The full number is never stored.
   aadhaarHash     String   @unique
   aadhaarLast4    String
@@ -117,13 +116,14 @@ model Component {
   sortOrder       Int     @default(0)
 }
 
+/// Subsidy already received for an item (seeded; stands in for MahaDBT's benefit history).
 model PriorBenefit {
-  id          String @id @default(cuid())
-  farmerId    String
-  componentId String
-  year        Int
+  id           String @id @default(cuid())
+  farmerUserId String
+  componentId  String
+  year         Int
 
-  @@index([farmerId])
+  @@index([farmerUserId])
 }
 
 model TalukaTarget {
