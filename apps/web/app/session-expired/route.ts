@@ -5,9 +5,9 @@ import { SESSION_COOKIE } from "@kya/shared";
  * Clear the cookie here, then show the login page; proxy.ts would otherwise bounce a cookie that
  * still decodes as valid straight back to the home page.
  */
-export function GET(req: Request): Response {
-  const res = Response.redirect(new URL("/login?expired=1", req.url), 303);
-  const headers = new Headers(res.headers);
+export function GET(): Response {
+  // Relative Location: behind Docker or Cloud Run, req.url carries the server's bind address (0.0.0.0:8080).
+  const headers = new Headers({ location: "/login?expired=1" });
   headers.append("set-cookie", `${SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax`);
   return new Response(null, { status: 303, headers });
 }

@@ -13,6 +13,7 @@ import {
   type SignupResponse,
 } from "@kya/shared";
 import { apiCall, sessionFromSetCookie } from "@/lib/api";
+import { env } from "@/lib/env";
 import type { ActionResult } from "@/lib/action-result";
 
 const SESSION_MAX_AGE = 12 * 60 * 60;
@@ -24,7 +25,7 @@ async function storeSession(setCookie: string | null): Promise<boolean> {
   store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: env().COOKIE_SECURE ? env().COOKIE_SECURE === "true" : process.env.NODE_ENV === "production",
     maxAge: SESSION_MAX_AGE,
     path: "/",
   });

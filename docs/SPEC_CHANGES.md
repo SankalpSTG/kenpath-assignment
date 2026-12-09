@@ -164,6 +164,20 @@ Changes against Dev doc C1:
 - **AI facts use India time.** Photo capture times and event times sent to Claude are formatted as IST (`YYYY-MM-DD HH:MM IST`), so the dates it quotes match what the officer sees.
 - **README screenshots** are in `docs/screenshots/`.
 
+## 10a. Local run: one command
+
+**Spec** (Dev doc C7): `docker compose` starts PostgreSQL only; the api and web run with `pnpm dev` after copying env files, migrating and seeding.
+
+**V0:** `docker compose up --build` runs the whole app at http://localhost:3000.
+
+- **Services:** PostgreSQL; a one-off `init` job (migrations, then the seed only when the database is empty, via `seed.js --if-empty`); the api; the web; and an hourly `deadlines` job standing in for Cloud Scheduler.
+- **Data persists** across restarts. `docker compose down -v` resets it.
+- **Anthropic key:** reviewers supply their own as `ANTHROPIC_API_KEY` in a git-ignored `.env`. Without it the app still works; new AI checks show the "AI unavailable" state.
+- **Demo-only values:** the compose file holds fixed, public development values for the session and Aadhaar hash keys. Deployment generates real ones.
+- **Database port:** not published by default, so a reviewer's own PostgreSQL on 5432 doesn't block startup. `docker-compose.db.yml` publishes it for development without Docker.
+- **Develop without Docker:** the `pnpm dev` path remains, with the web on :3300.
+- **Fixes found while testing it:** redirects from `/session-expired` and `/files/doc/…` use relative `Location` headers (they pointed at the container bind address, `0.0.0.0:8080`, which would also break on Cloud Run); `COOKIE_SECURE=false` lets the production web build keep a session over plain `http://localhost`.
+
 ## 11. Not done in V0
 
 - **Deployment to GCP.** PRD §7 and §11 expect the acceptance checks on the live URL. `infra/deploy.sh` is ready, including the `AADHAAR_HASH_KEY` secret. It waits only on Sankalp's go-ahead. Until then the README's live-app row says to run locally.

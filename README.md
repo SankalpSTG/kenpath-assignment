@@ -6,7 +6,7 @@ A Marathi-first workflow app for the **MahaDBT farm machinery subsidy** in Mahar
 
 | | |
 |---|---|
-| **Live app** | Not deployed yet: run it locally (section 6). The URL goes here after deployment. |
+| **Live app** | Not deployed yet. Run it with one command: `docker compose up --build`, then open http://localhost:3000 (section 6). |
 | **Officer login** | User ID `officer.saswad` · Password `Saswad@2026` (सासवड मंडळ, Purandar: 17 seeded files) |
 | **Second officer** | User ID `officer.morgaon` · Password `Saswad@2026` (मोरगाव मंडळ, Baramati: cannot see Purandar files, and vice versa) |
 | **Demo farmer (no application yet)** | Aadhaar `2345 6700 0019` (Sunita Pawar) · OTP `123456` |
@@ -151,17 +151,41 @@ Browser (phone/desktop) ──HTTPS──▶ web: Next.js 16 on Cloud Run ──
 
 ## 6. Run it locally
 
-Requirements: Node 22+, pnpm 10, Docker.
+### One command (Docker)
+
+Requirements: Docker with Compose v2 (Docker Desktop, or Docker Engine with the compose plugin).
+
+```bash
+git clone https://github.com/SankalpSTG/kenpath-assignment.git
+cd kenpath-assignment
+echo "ANTHROPIC_API_KEY=sk-ant-..." > .env   # optional: your own Anthropic key, for live AI checks
+docker compose up --build
+```
+
+Open **http://localhost:3000** and log in with the demo logins at the top of this README.
+
+- **What it starts:** PostgreSQL, then a one-off job that runs the migrations and seeds the demo data, then the api, the web app, and an hourly deadline job (standing in for Cloud Scheduler). The first build takes a few minutes.
+- **Your data is kept** across restarts; the seed runs only on an empty database. `docker compose down -v` deletes everything, so the next `up` starts from the seed again.
+- **Without an API key** everything still works end to end. The seeded files show their stored AI results, and a new AI check shows "AI उपलब्ध नाही" so the officer works the file by hand, as the app does when Claude fails.
+- **Port 3000 taken?** `KYA_WEB_PORT=3001 docker compose up --build`, then open http://localhost:3001.
+- **Run the deadline job now** instead of waiting an hour: `docker compose exec api node -e "fetch('http://localhost:8080/api/internal/deadlines',{method:'POST'}).then(r=>r.text()).then(console.log)"`.
+
+The values in `docker-compose.yml` (session key, Aadhaar hash key, officer password) are fixed public values for this local demo only. Deployment generates real ones in Secret Manager.
+
+### Develop without Docker
+
+Requirements: Node 22+, pnpm 10, Docker (for PostgreSQL only).
 
 ```bash
 pnpm install
-docker compose up -d                       # PostgreSQL 16 on :5432 (KYA_DB_PORT=5433 to change the host port)
-cp apps/api/.env.example apps/api/.env     # set ANTHROPIC_API_KEY; STORAGE_DRIVER=local; DEMO_OTP=123456
-cp apps/web/.env.example apps/web/.env     # API_URL=http://localhost:4000/api
+docker compose -f docker-compose.yml -f docker-compose.db.yml up -d db   # PostgreSQL on 127.0.0.1:5432 (KYA_DB_PORT to change)
+cp apps/api/.env.example apps/api/.env     # set ANTHROPIC_API_KEY
+cp apps/web/.env.example apps/web/.env
 pnpm --filter @kya/shared build
+pnpm --filter api exec prisma generate
 pnpm --filter api exec prisma migrate deploy
 pnpm --filter api seed                     # resets the database, seeds both circles, prints the demo logins
-pnpm dev                                   # api :4000 (PORT in apps/api/.env), web :3000
+pnpm dev                                   # api :4000, web http://localhost:3300
 ```
 
 Run the deadline job by hand: `curl -X POST localhost:4000/api/internal/deadlines` (with `SCHEDULER_SA_EMAIL=local`, outside production only).

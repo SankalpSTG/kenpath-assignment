@@ -305,6 +305,11 @@ async function main(): Promise<void> {
   const e = env();
   // Check before wiping anything: a missing password must not leave a half-seeded database.
   if (!process.env.SEED_OFFICER_PASSWORD) throw new Error("SEED_OFFICER_PASSWORD is required");
+  // docker compose runs the seed on every start with --if-empty: seed the first time, keep data after that.
+  if (process.argv.includes("--if-empty") && (await prisma.user.count()) > 0) {
+    console.log("Database already has data; seed skipped. Run without --if-empty to reset it.");
+    return;
+  }
   console.log(`Seeding (${e.STORAGE_DRIVER} storage) …`);
 
   await prisma.$transaction([

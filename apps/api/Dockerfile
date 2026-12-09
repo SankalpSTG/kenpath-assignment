@@ -19,6 +19,8 @@ FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /out ./
+# Local storage driver (docker compose): a node-owned directory, so a named volume mounted here is writable.
+RUN mkdir -p /app/.local-storage && chown node:node /app/.local-storage
 ENV NODE_ENV=production PORT=8080
 USER node
 EXPOSE 8080

@@ -40,7 +40,8 @@ export async function GET(req: Request, ctx: Ctx): Promise<Response> {
   if (path.length === 2 && path[0] === "doc" && /^[A-Za-z0-9_-]+$/.test(path[1])) {
     const r = await apiCall<DocumentUrlResponse>("GET", `/documents/${path[1]}/url`);
     if (!r.ok) return new Response("Not found", { status: 404 });
-    return Response.redirect(new URL(r.data.url, req.url), 302);
+    // Signed storage URLs are absolute; local-storage URLs are paths, kept relative (req.url has the bind address).
+    return new Response(null, { status: 302, headers: { location: r.data.url } });
   }
   const url = target(path);
   if (!url || path[0] !== "get") return new Response("Not found", { status: 404 });

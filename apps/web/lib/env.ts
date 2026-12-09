@@ -6,6 +6,8 @@ const EnvSchema = z.object({
   DEMO_OTP: z.string().default(""),
   /** Cloud Run: audience (api service URL) for the ID token the web sends to the private api. Empty locally. */
   API_AUDIENCE: z.string().default(""),
+  /** "false" only for plain-http local runs of the production build (docker compose). Default: Secure in production. */
+  COOKIE_SECURE: z.enum(["true", "false", ""]).default(""),
 });
 export type Env = z.infer<typeof EnvSchema>;
 
