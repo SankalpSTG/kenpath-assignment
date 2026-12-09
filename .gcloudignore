@@ -1,0 +1,13 @@
+# Files never uploaded to Cloud Build (infra/deploy.sh): secrets, local data, build output.
+.git
+.gcloudignore
+**/.env
+**/.env.*
+!**/.env.example
+.private
+**/.local-storage
+**/node_modules
+**/dist
+**/.next
+docs/*.pdf
+docs/screenshots

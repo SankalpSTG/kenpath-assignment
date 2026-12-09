@@ -6,7 +6,7 @@ A Marathi-first workflow app for the **MahaDBT farm machinery subsidy** in Mahar
 
 | | |
 |---|---|
-| **Live app** | Not deployed yet. Run it with one command: `docker compose up --build`, then open http://localhost:3000 (section 6). |
+| **Live app** | **https://kya-web-oefjym6lba-as.a.run.app** (Cloud Run, Singapore; scales to zero, so the first page after an idle spell takes a few seconds). To run it yourself: `docker compose up --build`, then open http://localhost:3000 (section 6). |
 | **Officer login** | User ID `officer.saswad` · Password `Saswad@2026` (सासवड मंडळ, Purandar: 17 seeded files) |
 | **Second officer** | User ID `officer.morgaon` · Password `Saswad@2026` (मोरगाव मंडळ, Baramati: cannot see Purandar files, and vice versa) |
 | **Demo farmer (no application yet)** | Aadhaar `2345 6700 0019` (Sunita Pawar) · OTP `123456` |
@@ -75,7 +75,7 @@ Apply → Selected (FCFS within taluka target) → Upload documents ⇄ STEP 1 D
 | 9 | **Officer · Step 3** | `PAYMENT_RECOMMENDATION` | The subsidy is **calculated by code**: `min(round(rate × bill), ceiling)`. **Claude summarises the whole file** and lists open issues. The officer approves, returns the file for re-inspection, or rejects. |
 | 10 | System | `FUND_DISBURSED` | DBT is simulated. The farmer's card turns green with the amount. |
 
-Deadlines run as an hourly job (Cloud Scheduler): no documents in 10 days → `SLA_CANCELLED`; no invoice within pre-sanction validity → `PRESANCTION_LAPSED`. Both free the slot.
+Deadlines run as a scheduled job (Cloud Scheduler, every 6 hours): no documents in 10 days → `SLA_CANCELLED`; no invoice within pre-sanction validity → `PRESANCTION_LAPSED`. Both free the slot.
 
 **Officer queue.** Files are grouped by step (छाननी, मोका तपासणी, शिफारस) plus a read-only *waiting on farmer* tab. Flagged files come first, and each row shows why it is flagged:
 
@@ -127,10 +127,10 @@ Everything below comes from the event log the app already writes, so a pilot nee
 ## 5. Main technical decisions
 
 ```
-Browser (phone/desktop) ──HTTPS──▶ web: Next.js 16 on Cloud Run ──server-to-server (ID token)──▶ api: NestJS 11 on Cloud Run ──▶ Cloud SQL (PostgreSQL 16)
+Browser (phone/desktop) ──HTTPS──▶ web: Next.js 16 on Cloud Run ──server-to-server (ID token)──▶ api: NestJS 11 on Cloud Run ──▶ Neon (serverless PostgreSQL 16)
         │                                (all pages SSR, server actions)                             │      ├──▶ Cloud Storage (private bucket)
         └────────── signed-URL PUT/GET ────────────────────────────────────────────────────────────────▶ Cloud Storage    ├──▶ Anthropic API (Claude Sonnet 5.5)
-                                                                    Cloud Scheduler ──OIDC──▶ api /internal/deadlines (hourly)
+                                                                    Cloud Scheduler ──OIDC──▶ api /internal/deadlines (every 6 h)
 ```
 
 - **Monorepo (pnpm workspaces).** `packages/shared` holds the status/action enums, **the state machine as data** (`workflow.ts`), zod request schemas, the AI output schemas, the subsidy formula and the API DTO types. Both apps import it, so the web shows exactly the buttons the backend will accept.
@@ -190,13 +190,28 @@ pnpm dev                                   # api :4000, web http://localhost:330
 
 Run the deadline job by hand: `curl -X POST localhost:4000/api/internal/deadlines` (with `SCHEDULER_SA_EMAIL=local`, outside production only).
 
-**Deploy to Google Cloud** (Cloud Run, Cloud SQL, Cloud Storage, Secret Manager, Cloud Scheduler; region `asia-south1`):
+**Deploy to Google Cloud** with `gcloud` only, no CI/CD. Cloud Run, Cloud Storage, Secret Manager and Cloud Scheduler, in region `asia-southeast1` (Singapore). The database is a free [Neon](https://neon.com) Postgres project in `aws-ap-southeast-1`, next to the services.
 
 ```bash
-PROJECT_ID=<project> ANTHROPIC_API_KEY=<key> SEED_OFFICER_PASSWORD=<password> ./infra/deploy.sh
+PROJECT_ID=<project> ANTHROPIC_API_KEY=<key> SEED_OFFICER_PASSWORD=<password> DATABASE_URL=<neon direct connection string> ./infra/deploy.sh
 ```
 
-The script is idempotent. It creates the APIs, the registry, the database, the bucket, the service accounts and IAM, and the secrets. It then builds both images with Cloud Build, runs the migrate and seed jobs, deploys both services, sets CORS and `WEB_ORIGIN`, and creates the hourly scheduler job.
+**Everything scales to zero when idle,** so an unused deployment costs close to nothing:
+
+- Both Cloud Run services run with `--min-instances 0`. The api is private: only the web and the scheduler may call it.
+- Migrations and the seed are Cloud Run jobs: they run once, then stop.
+- Neon's compute sleeps after 5 idle minutes and wakes on the next query in under a second. It is fixed at 0.25 CU, within the free plan's 100 compute-hours a month.
+- The deadline job runs every 6 hours, not hourly: its deadlines are counted in days, and each run wakes the database for about 5 minutes.
+
+The script is idempotent and safe to re-run; `SKIP_INFRA=1` only rebuilds and redeploys, and `SKIP_SEED=1` keeps the data. It does the following:
+
+1. Enables the APIs.
+2. Creates the image registry (it keeps the 2 newest images), the private bucket, the service accounts and IAM.
+3. Creates the secrets. Every name is prefixed `kya`, so it can share a project.
+4. Builds both images with Cloud Build. `.gcloudignore` keeps `.env` files out of the upload.
+5. Runs the migrate and seed jobs.
+6. Deploys both services, then sets CORS and `WEB_ORIGIN`.
+7. Creates the scheduler job.
 
 ## Repository layout
 

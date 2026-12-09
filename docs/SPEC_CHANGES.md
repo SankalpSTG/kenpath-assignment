@@ -178,9 +178,19 @@ Changes against Dev doc C1:
 - **Develop without Docker:** the `pnpm dev` path remains, with the web on :3300.
 - **Fixes found while testing it:** redirects from `/session-expired` and `/files/doc/…` use relative `Location` headers (they pointed at the container bind address, `0.0.0.0:8080`, which would also break on Cloud Run); `COOKIE_SECURE=false` lets the production web build keep a session over plain `http://localhost`.
 
-## 11. Not done in V0
+## 11. Deployment: scale to zero, Neon instead of Cloud SQL
 
-- **Deployment to GCP.** PRD §7 and §11 expect the acceptance checks on the live URL. `infra/deploy.sh` is ready, including the `AADHAAR_HASH_KEY` secret. It waits only on Sankalp's go-ahead. Until then the README's live-app row says to run locally.
+**Spec** (PRD §7, Dev doc C8): Cloud Run, Cloud SQL (PostgreSQL 16), Cloud Storage, Secret Manager and Cloud Scheduler in `asia-south1`; the deadline job runs hourly.
+
+**V0**, decided by Sankalp on 10 Dec 2026: everything must have zero running instances when idle, and deployment is plain `gcloud` (`infra/deploy.sh`), with no CI/CD.
+
+- **Database: Neon free plan** (serverless PostgreSQL 16, `aws-ap-southeast-1`, fixed 0.25 CU) instead of Cloud SQL. Cloud SQL is a VM that runs and bills all the time; Neon sleeps after 5 idle minutes and needs no card. The connection string is a Secret Manager secret.
+- **Region `asia-southeast1` (Singapore)** instead of `asia-south1`. Neon has no India region, so the services sit next to the database: each page pays the India–Singapore trip once, not once per query.
+- **Deadline job every 6 hours** instead of hourly. Deadlines are in days, and each run wakes the database for about 5 minutes, which counts against Neon's 100 free compute-hours a month.
+- **Both Cloud Run services** run with `--min-instances 0` and `--max-instances 1`.
+- **Every resource and secret is prefixed `kya`.** The deployment shares the `latencot-apps` project with other apps.
+- **The image registry** keeps the 2 newest images per service.
+- **`.gcloudignore`** keeps `.env` files out of the Cloud Build upload.
 
 ## 12. Unchanged locked decisions (PRD §2)
 
@@ -191,5 +201,5 @@ All unchanged:
 - Two roles.
 - Stack: Next.js, Tailwind, NestJS, Prisma, PostgreSQL.
 - AI: Claude `claude-sonnet-5-5`, structured outputs, effort `medium`.
-- Hosting target: GCP `asia-south1`.
+- Hosting target: GCP Cloud Run (`asia-southeast1` instead of `asia-south1`; see §11).
 - Workflow statuses, the transition table, the three officer steps and the AI guardrails.
