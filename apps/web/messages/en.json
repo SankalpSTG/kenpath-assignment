@@ -600,8 +600,144 @@
       "invoice": "Purchase invoice · RV-6 (Sunita Pawar, today's date)",
       "testReportWrong": "Wrong test report · RV-6X (the AI should catch it)",
       "quotationNoGstin": "Quotation without GSTIN (the AI should catch it)",
-      "invoiceRamesh": "Purchase invoice · RV-6 (Ramesh Jagtap)"
+      "invoiceRamesh": "Purchase invoice · RV-6 (Ramesh Jagtap)",
+      "myQuotation": "Quotation · Rotavator RV-6",
+      "myTestReport": "Machine test report · RV-6",
+      "myRc": "Tractor RC",
+      "myInvoice": "Purchase invoice · RV-6 (today's date)",
+      "myTestReportWrong": "Wrong test report · RV-6X (the AI should catch it)",
+      "machinePhoto": "Machine photo (for the officer's spot inspection)"
     },
-    "link": "Sample documents"
+    "link": "Sample documents",
+    "mine": {
+      "title": "Documents in your name",
+      "intro": "Made out to {name}. Save each one, then upload it to your application.",
+      "loginHint": "Log in as a farmer (part 2 of the guide below) and come back to this page: you will get the quotation, test report, RC and invoice made out in your own name."
+    },
+    "demoFiles": {
+      "title": "Demo files",
+      "intro": "Made out to the seeded farmer Sunita Pawar. The machine photo is for the officer's spot inspection (part 8)."
+    },
+    "guide": {
+      "title": "Try the whole flow, step by step",
+      "intro": "Follow these steps from top to bottom on a computer. You register as a new farmer and apply for a rotavator, then play the agriculture officer who checks, inspects and approves the file. It takes about 15 minutes. Button names are in bold. The site opens in Marathi: click **EN** at the top right of any page to read it in English (click **मराठी** to go back).",
+      "parts": [
+        {
+          "title": "Create your farmer account",
+          "steps": [
+            "Open the site. You land on the **Log in** page. If it is in Marathi, click **EN** at the top right.",
+            "Under the green **Log in** button you see \"New farmer?\". Click **Register** next to it.",
+            "In **Aadhaar number** type a fictional number nobody has used yet, for example **2345 6700 9025**. More you can use: 2345 6700 9018, 2345 6700 9039, 2345 6700 9041, 2345 6700 9056, 2345 6700 9060, 2345 6700 9073, 2345 6700 9087, 2345 6700 9094, 2345 6700 9104, 2345 6700 9115, 2345 6700 9127. A random 12-digit number is refused, because Aadhaar numbers have a check digit. If it says the number is already registered, use the next one.",
+            "**Full name**: any name in English letters, for example Ganesh Shinde. **Mobile**: any 10-digit number starting with 6, 7, 8 or 9 that nobody has used, for example 9876500025.",
+            "**Village**: choose **Saswad** (Saswad, Jejuri, Walhe, Nira, Pisarve and Kodit belong to the officer you will log in as later). **Gender**: any. **Category**: **General**. **Small/marginal landholder**: click **Yes**.",
+            "Under **Land: survey no. · area (ha)** type **112/2** in the first box and **0.80** in the second. **Own a tractor?**: click **Yes** (the rotavator is pulled by a tractor).",
+            "Click the green **Register** button at the bottom. You see \"Registered\". Click **Log in**."
+          ]
+        },
+        {
+          "title": "Log in as the farmer",
+          "steps": [
+            "On the **Log in** page keep the **Farmer** tab selected (top of the white box).",
+            "Type your Aadhaar number in **Aadhaar number** and click **Send OTP**.",
+            "In **OTP** type **123456** (the yellow note \"Demo: OTP 123456\" shows it) and click **Log in**.",
+            "You see \"Hello, your name\". Your name and village are at the top left, **Log out** is at the top right."
+          ]
+        },
+        {
+          "title": "Apply for a rotavator",
+          "steps": [
+            "Click **+ New application**.",
+            "**Main component** is already **Farm machinery / implements**. In **Item** choose **Tractor-drawn implements**. **Wheel drive type** fills itself in (**2WD**).",
+            "**HP range**: **35-40 HP**. **Machine / implement type**: **Land preparation**. **Machine / implement name**: **Rotavator (6 ft)**. A green box shows the indicative subsidy: 50%, at most ₹42,000.",
+            "Tick **I will not buy the machine before pre-sanction**, then click **Submit application (fee ₹23.60)**. The fee is only a demo; nothing is charged.",
+            "You see \"Application submitted\", your application number (KYA-2026-…) and \"You have been selected\"."
+          ]
+        },
+        {
+          "title": "Save your sample documents",
+          "steps": [
+            "Open the sample documents page: click **Sample documents** at the bottom left of any page (in the grey footer).",
+            "While you are logged in as a farmer, the green box \"Documents in your name\" at the top lists files made out to you. Click each of these to save it: **Quotation**, **Machine test report**, **Tractor RC** and **Purchase invoice**.",
+            "In the \"Demo files\" box, also save **Machine photo**. The officer uses it in part 8."
+          ]
+        },
+        {
+          "title": "Upload the documents",
+          "steps": [
+            "Click **Krishi Yantra Anudan** at the top left to go home. On your application card click **Upload documents**.",
+            "Under **1. Dealer quotation** click **Choose file** and pick the quotation you saved. The box turns green and shows the file name with a ✓.",
+            "Do the same under **2. Machine test report** (pick the test report) and **3. Tractor RC** (pick the RC). On a phone, **Take photo** opens the camera instead.",
+            "Scroll down and click **Submit documents**. The status changes to **Document scrutiny**.",
+            "Click **Log out** at the top right."
+          ]
+        },
+        {
+          "title": "Officer: check the documents with AI",
+          "steps": [
+            "On the **Log in** page click the **Officer** tab. **User ID** is already **officer.saswad**. Type the **Password** **Saswad@2026** and click **Log in**.",
+            "You see \"Pending applications\" with four boxes at the top: **Document scrutiny**, **Spot inspection**, **Payment recommendation**, **Waiting on farmer**. **Document scrutiny** is selected. Find your name in the list and click it.",
+            "On the right, the purple **AI assistance** panel reads the documents (15 to 40 seconds). Then it shows a summary and a list of checks with ✅. Click an \"Open …\" link under a check to see that document on the left.",
+            "Click **Forward · pre-sanction** at the bottom right (the AI outlines the action it suggests in purple). A box shows the indicative subsidy, ₹42,000. Click **Issue pre-sanction**.",
+            "The file leaves your list. Click **Log out**."
+          ]
+        },
+        {
+          "title": "Farmer: upload the invoice",
+          "steps": [
+            "Log in as the farmer again (part 2). Your card says \"Pre-sanctioned · pending invoice upload\". Click **Upload invoice**.",
+            "Optional: click **View / download pre-sanction letter** to see the letter.",
+            "Under **Purchase invoice (GST bill)** click **Choose file** and pick the invoice you saved. Scroll down and click **Submit invoice**.",
+            "Click **Log out**."
+          ]
+        },
+        {
+          "title": "Officer: spot inspection",
+          "steps": [
+            "Log in as the officer (part 6, step 1). Click the **Spot inspection** box at the top, then your name.",
+            "Click the green **Start spot inspection** button. The AI compares the invoice with the quotation and the pre-sanction (up to 40 seconds).",
+            "Scroll to **Machine photo (with location)** and click **Take photo**. On a computer this opens a file picker: choose the **Machine photo** you saved. If the browser asks to know your location, click **Allow**. The photo appears with 📍 and coordinates. (If you blocked location: click the icon left of the web address → Location → Allow, then try again.)",
+            "Under **Checklist (official report format)** click **Yes** for all five questions.",
+            "**Serial No.** and **Bill amount (incl. GST, ₹)** are filled in by the AI from the photo and the invoice; just check them. Type a line in **Observation notes**, for example \"Machine new, in use on the farm.\"",
+            "Click **Draft report with AI**. A report in Marathi appears in the box below in about 20 seconds; you can edit it.",
+            "Click **Inspection done · forward** at the bottom, then **Forward**."
+          ]
+        },
+        {
+          "title": "Officer: approve the subsidy",
+          "steps": [
+            "Click the **Payment recommendation** box at the top, then your name.",
+            "The green box on the right is calculated by code, not AI: bill ₹98,200 × 50% = ₹49,100, capped at the ceiling, so the subsidy is **₹42,000**. Below it is the AI summary of the whole file.",
+            "The AI may suggest **Return for re-inspection**, because in this demo the machine was bought on the same day as the pre-sanction. The AI only suggests; the officer decides. Click **Approve subsidy · ₹42,000** at the bottom right, then **Approve**.",
+            "The file now shows **Fund disbursed**. Click **Log out**."
+          ]
+        },
+        {
+          "title": "Farmer: see the payment",
+          "steps": [
+            "Log in as the farmer. Your card shows **Fund disbursed**, \"The subsidy has been paid to your account\" and ₹42,000.",
+            "Click **View details** to see the full history of the file."
+          ]
+        },
+        {
+          "title": "Optional: watch the AI catch a wrong document",
+          "steps": [
+            "Register a second farmer (part 1, with the next Aadhaar and mobile number): a farmer can get the same machine only once in 10 years. Apply for the rotavator again (part 3).",
+            "In part 5, under **2. Machine test report** upload **Wrong test report** (RV-6X) instead of the right one, and submit.",
+            "As the officer, open the file. The AI shows ❌ for \"Test report matches the quotation\" (the report is for RV-6X, the quotation is for RV-6) and outlines **Send back to farmer**.",
+            "Click **Send back to farmer**. The AI has written the reason for the farmer (you can edit it) and ticked **Machine test report**. Click **Send back**.",
+            "As the farmer, the card says \"Documents sent back\" with the reason. Click **Replace documents**, then under **1. Machine test report** click **Choose file**, pick the right test report and click **Submit again**.",
+            "As the officer, the file is back in **Document scrutiny**, marked **Resubmitted**. Continue from part 6, step 3."
+          ]
+        },
+        {
+          "title": "Running it without an Anthropic API key?",
+          "steps": [
+            "Everything still works. Where the AI would answer, the purple panel says \"AI unavailable, please check manually\". Look at the documents yourself and click the same buttons.",
+            "In the spot inspection, type the serial number **RV6-24-60218** and the bill amount **98200** yourself, and write the report in the report box."
+          ]
+        }
+      ]
+    },
+    "guideLink": "New here? Follow the step-by-step guide ↓"
   }
 }

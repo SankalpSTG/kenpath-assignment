@@ -103,10 +103,10 @@ function dealerHeader(d: Dealer, title: string): string {
   ${text(W / 2, 205, title, { size: 30, bold: true, anchor: "middle" })}`;
 }
 
-export function renderQuotation(o: { dealer: Dealer; quotationNo: string; date: Date; farmerName: string; village: string; machine: MachineSpec; totalInclGst: number }): Promise<Buffer> {
+export function renderQuotation(o: { dealer: Dealer; quotationNo: string; date: Date; farmerName: string; village: string; taluka?: string; machine: MachineSpec; totalInclGst: number }): Promise<Buffer> {
   return toPng(`${dealerHeader(o.dealer, "QUOTATION")}
   ${text(70, 262, `Quotation No: ${o.quotationNo}`, { size: 21 })}${text(930, 262, `Date: ${fmtDate(o.date)}`, { size: 21, anchor: "end" })}
-  ${text(70, 300, `To: ${o.farmerName}, ${o.village}, Tal. Purandar, Dist. Pune`, { size: 21 })}
+  ${text(70, 300, `To: ${o.farmerName}, ${o.village}, Tal. ${o.taluka ?? "Purandar"}, Dist. Pune`, { size: 21 })}
   ${text(70, 338, "Subject: Quotation for farm implement under MahaDBT farm mechanisation scheme", { size: 19, fill: "#4b5563" })}
   ${table(70, 370, [
     ["Implement", o.machine.description],
@@ -166,10 +166,10 @@ export function renderRc(o: { regNo: string; ownerName: string; address: string;
   );
 }
 
-export function renderInvoice(o: { dealer: Dealer; invoiceNo: string; date: Date; farmerName: string; village: string; machine: MachineSpec; serialNo: string; totalInclGst: number; paymentMode: string }): Promise<Buffer> {
+export function renderInvoice(o: { dealer: Dealer; invoiceNo: string; date: Date; farmerName: string; village: string; taluka?: string; machine: MachineSpec; serialNo: string; totalInclGst: number; paymentMode: string }): Promise<Buffer> {
   return toPng(`${dealerHeader(o.dealer, "TAX INVOICE")}
   ${text(70, 262, `Invoice No: ${o.invoiceNo}`, { size: 21 })}${text(930, 262, `Invoice date: ${fmtDate(o.date)}`, { size: 21, anchor: "end" })}
-  ${text(70, 300, `Buyer: ${o.farmerName}, ${o.village}, Tal. Purandar, Dist. Pune`, { size: 21 })}
+  ${text(70, 300, `Buyer: ${o.farmerName}, ${o.village}, Tal. ${o.taluka ?? "Purandar"}, Dist. Pune`, { size: 21 })}
   ${table(70, 340, [
     ["Description", o.machine.description],
     ["Make", o.machine.maker],

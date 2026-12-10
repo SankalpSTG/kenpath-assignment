@@ -12,11 +12,105 @@ A Marathi-first workflow app for the **MahaDBT farm machinery subsidy** in Mahar
 | **Demo farmer (no application yet)** | Aadhaar `2345 6700 0019` (Sunita Pawar) · OTP `123456` |
 | **Farmer with the seeded mismatch file** | Aadhaar `2345 6700 0026` (Ramesh Jagtap) · OTP `123456` |
 | **Farmer on the waiting list** | Aadhaar `2345 6700 0214` (Dnyaneshwar Tawre, Baramati) · OTP `123456` |
-| **Sample documents to upload** | `/samples` (quotation, test report, RC, invoice; all stamped "नमुना / SAMPLE") |
+| **Sample documents to upload** | `/samples`: the step-by-step guide below, files made out to the logged-in farmer, and demo files (all stamped "नमुना / SAMPLE") |
 
 The Aadhaar numbers are fictional; they pass the Aadhaar checksum but belong to no one. Application numbers look like `KYA-2026-000001`: that number is what the farmer and the officer use to refer to a file.
 
 The UI is Marathi by default. Use **EN** in the header to switch to English, and **मराठी** to switch back.
+
+### Try the whole flow, step by step
+
+Works the same on the live app and on a local run (`docker compose up --build`, then http://localhost:3000). The same guide, in English and Marathi, is on the **Sample documents** page (`/samples`, linked in the footer of every page and from the login page), together with the files to upload.
+
+**1. Create your farmer account**
+
+1. Open the site. You land on the **Log in** page. If it is in Marathi, click **EN** at the top right.
+2. Under the green **Log in** button you see "New farmer?". Click **Register** next to it.
+3. In **Aadhaar number** type a fictional number nobody has used yet, for example **2345 6700 9025**. More you can use: 2345 6700 9018, 2345 6700 9039, 2345 6700 9041, 2345 6700 9056, 2345 6700 9060, 2345 6700 9073, 2345 6700 9087, 2345 6700 9094, 2345 6700 9104, 2345 6700 9115, 2345 6700 9127. A random 12-digit number is refused, because Aadhaar numbers have a check digit. If it says the number is already registered, use the next one.
+4. **Full name**: any name in English letters, for example Ganesh Shinde. **Mobile**: any 10-digit number starting with 6, 7, 8 or 9 that nobody has used, for example 9876500025.
+5. **Village**: choose **Saswad** (Saswad, Jejuri, Walhe, Nira, Pisarve and Kodit belong to the officer you will log in as later). **Gender**: any. **Category**: **General**. **Small/marginal landholder**: click **Yes**.
+6. Under **Land: survey no. · area (ha)** type **112/2** in the first box and **0.80** in the second. **Own a tractor?**: click **Yes** (the rotavator is pulled by a tractor).
+7. Click the green **Register** button at the bottom. You see "Registered". Click **Log in**.
+
+**2. Log in as the farmer**
+
+1. On the **Log in** page keep the **Farmer** tab selected (top of the white box).
+2. Type your Aadhaar number in **Aadhaar number** and click **Send OTP**.
+3. In **OTP** type **123456** (the yellow note "Demo: OTP 123456" shows it) and click **Log in**.
+4. You see "Hello, your name". Your name and village are at the top left, **Log out** is at the top right.
+
+**3. Apply for a rotavator**
+
+1. Click **+ New application**.
+2. **Main component** is already **Farm machinery / implements**. In **Item** choose **Tractor-drawn implements**. **Wheel drive type** fills itself in (**2WD**).
+3. **HP range**: **35-40 HP**. **Machine / implement type**: **Land preparation**. **Machine / implement name**: **Rotavator (6 ft)**. A green box shows the indicative subsidy: 50%, at most ₹42,000.
+4. Tick **I will not buy the machine before pre-sanction**, then click **Submit application (fee ₹23.60)**. The fee is only a demo; nothing is charged.
+5. You see "Application submitted", your application number (KYA-2026-…) and "You have been selected".
+
+**4. Save your sample documents**
+
+1. Open the sample documents page: click **Sample documents** at the bottom left of any page (in the grey footer).
+2. While you are logged in as a farmer, the green box "Documents in your name" at the top lists files made out to you. Click each of these to save it: **Quotation**, **Machine test report**, **Tractor RC** and **Purchase invoice**.
+3. In the "Demo files" box, also save **Machine photo**. The officer uses it in part 8.
+
+**5. Upload the documents**
+
+1. Click **Krishi Yantra Anudan** at the top left to go home. On your application card click **Upload documents**.
+2. Under **1. Dealer quotation** click **Choose file** and pick the quotation you saved. The box turns green and shows the file name with a ✓.
+3. Do the same under **2. Machine test report** (pick the test report) and **3. Tractor RC** (pick the RC). On a phone, **Take photo** opens the camera instead.
+4. Scroll down and click **Submit documents**. The status changes to **Document scrutiny**.
+5. Click **Log out** at the top right.
+
+**6. Officer: check the documents with AI**
+
+1. On the **Log in** page click the **Officer** tab. **User ID** is already **officer.saswad**. Type the **Password** **Saswad@2026** and click **Log in**.
+2. You see "Pending applications" with four boxes at the top: **Document scrutiny**, **Spot inspection**, **Payment recommendation**, **Waiting on farmer**. **Document scrutiny** is selected. Find your name in the list and click it.
+3. On the right, the purple **AI assistance** panel reads the documents (15 to 40 seconds). Then it shows a summary and a list of checks with ✅. Click an "Open …" link under a check to see that document on the left.
+4. Click **Forward · pre-sanction** at the bottom right (the AI outlines the action it suggests in purple). A box shows the indicative subsidy, ₹42,000. Click **Issue pre-sanction**.
+5. The file leaves your list. Click **Log out**.
+
+**7. Farmer: upload the invoice**
+
+1. Log in as the farmer again (part 2). Your card says "Pre-sanctioned · pending invoice upload". Click **Upload invoice**.
+2. Optional: click **View / download pre-sanction letter** to see the letter.
+3. Under **Purchase invoice (GST bill)** click **Choose file** and pick the invoice you saved. Scroll down and click **Submit invoice**.
+4. Click **Log out**.
+
+**8. Officer: spot inspection**
+
+1. Log in as the officer (part 6, step 1). Click the **Spot inspection** box at the top, then your name.
+2. Click the green **Start spot inspection** button. The AI compares the invoice with the quotation and the pre-sanction (up to 40 seconds).
+3. Scroll to **Machine photo (with location)** and click **Take photo**. On a computer this opens a file picker: choose the **Machine photo** you saved. If the browser asks to know your location, click **Allow**. The photo appears with 📍 and coordinates. (If you blocked location: click the icon left of the web address → Location → Allow, then try again.)
+4. Under **Checklist (official report format)** click **Yes** for all five questions.
+5. **Serial No.** and **Bill amount (incl. GST, ₹)** are filled in by the AI from the photo and the invoice; just check them. Type a line in **Observation notes**, for example "Machine new, in use on the farm."
+6. Click **Draft report with AI**. A report in Marathi appears in the box below in about 20 seconds; you can edit it.
+7. Click **Inspection done · forward** at the bottom, then **Forward**.
+
+**9. Officer: approve the subsidy**
+
+1. Click the **Payment recommendation** box at the top, then your name.
+2. The green box on the right is calculated by code, not AI: bill ₹98,200 × 50% = ₹49,100, capped at the ceiling, so the subsidy is **₹42,000**. Below it is the AI summary of the whole file.
+3. The AI may suggest **Return for re-inspection**, because in this demo the machine was bought on the same day as the pre-sanction. The AI only suggests; the officer decides. Click **Approve subsidy · ₹42,000** at the bottom right, then **Approve**.
+4. The file now shows **Fund disbursed**. Click **Log out**.
+
+**10. Farmer: see the payment**
+
+1. Log in as the farmer. Your card shows **Fund disbursed**, "The subsidy has been paid to your account" and ₹42,000.
+2. Click **View details** to see the full history of the file.
+
+**11. Optional: watch the AI catch a wrong document**
+
+1. Register a second farmer (part 1, with the next Aadhaar and mobile number): a farmer can get the same machine only once in 10 years. Apply for the rotavator again (part 3).
+2. In part 5, under **2. Machine test report** upload **Wrong test report** (RV-6X) instead of the right one, and submit.
+3. As the officer, open the file. The AI shows ❌ for "Test report matches the quotation" (the report is for RV-6X, the quotation is for RV-6) and outlines **Send back to farmer**.
+4. Click **Send back to farmer**. The AI has written the reason for the farmer (you can edit it) and ticked **Machine test report**. Click **Send back**.
+5. As the farmer, the card says "Documents sent back" with the reason. Click **Replace documents**, then under **1. Machine test report** click **Choose file**, pick the right test report and click **Submit again**.
+6. As the officer, the file is back in **Document scrutiny**, marked **Resubmitted**. Continue from part 6, step 3.
+
+**12. Running it without an Anthropic API key?**
+
+1. Everything still works. Where the AI would answer, the purple panel says "AI unavailable, please check manually". Look at the documents yourself and click the same buttons.
+2. In the spot inspection, type the serial number **RV6-24-60218** and the bill amount **98200** yourself, and write the report in the report box.
 
 ### Screenshots (Marathi mode)
 
